@@ -13,7 +13,7 @@ DEFAULT_DB_PATH = PROJECT_ROOT / "runtime" / "alfabetia_rural.db"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="alfabetia_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="alfabetia_", env_file=str(PROJECT_ROOT / ".env"), extra="ignore")
 
     db_path: Path = Field(default_factory=lambda: Path(os.getenv("alfabetia_DB_PATH", str(DEFAULT_DB_PATH))))
     llm_provider: str = Field(default_factory=lambda: os.getenv("alfabetia_LLM_PROVIDER", "ollama"))

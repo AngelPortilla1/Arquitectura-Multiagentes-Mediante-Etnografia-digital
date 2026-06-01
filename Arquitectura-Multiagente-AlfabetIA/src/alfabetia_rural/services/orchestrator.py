@@ -213,3 +213,166 @@ class Orchestrator:
             "route": route.model_dump(mode="json") if route else None,
             "fairness": fairness.model_dump(mode="json") if fairness else None,
         }
+
+    def process_chat_turn(
+        self,
+        pid: str,
+        text: str,
+        channel: str = "text",
+        session_id: str | None = None,
+        consent_data: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        import uuid
+        import hashlib
+        from alfabetia_rural.domain.models import EventEnvelope, ConsentState
+        from alfabetia_rural.domain.enums import Channel, GateDecision
+        
+        sid = session_id or f"sid_{uuid.uuid4()}"
+        
+        # Load or build consent
+        if consent_data:
+            consent = ConsentState.model_validate(consent_data)
+        else:
+            db_consents = self.context.store.list_participant_consents()
+            pid_consent = next((c for c in db_consents if c["pid"] == pid), None)
+            if pid_consent:
+                consent = ConsentState(
+                    allow_raw_capture=pid_consent["consent"].get("raw_capture", True),
+                    allow_semantic_processing=pid_consent["consent"].get("semantic_processing", True),
+                    allow_graph_derivative=pid_consent["consent"].get("graph_derivative", True),
+                    allow_curriculum_derivatives=pid_consent["consent"].get("curriculum_derivative", True),
+                )
+            else:
+                consent = ConsentState()
+
+        # Build EventEnvelope for AGOV validation
+        event = EventEnvelope(
+            event_id=str(uuid.uuid4()),
+            sid=sid,
+            pid=pid,
+            channel=Channel(channel),
+            content=text,
+            consent=consent
+        )
+
+        # 1. AGOV
+        self.observability.report_start("AGOV", "Validando gobernanza y consentimiento de chat")
+        governance = self.governance.validate(event)
+        if governance.decision == GateDecision.block:
+            self.observability.report_end("AGOV", task="Bloqueado por política de consentimiento")
+            return {"status": "blocked", "stage": "AGOV", "reasons": governance.reasons}
+        self.observability.report_end("AGOV")
+
+        # Append user message to transcript (M_raw_dialogue)
+        turn_id = f"trn_{uuid.uuid4()}"
+        turn_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        self.context.store.append_dialogue_turn(
+            turn_id=turn_id,
+            participant_id=pid,
+            session_id=sid,
+            role="user",
+            text=text,
+            channel=channel,
+            consent_scope="raw_capture",
+            turn_hash=turn_hash
+        )
+
+        # 2. AETHNO-LLM Inferencia Dual
+        self.observability.report_start("AETHNO", f"Generando respuesta etnográfica para {pid}")
+        chat_response = self.ethnography.handle_turn(
+            participant_id=pid,
+            session_id=sid,
+            turn_id=turn_id,
+            message=text,
+            channel=channel,
+            consent_state=consent.model_dump(mode="json")
+        )
+        self.observability.report_end("AETHNO")
+
+        assistant_msg = chat_response.get("assistant_message", "")
+        memory_update = chat_response.get("memory_update", {})
+        control = chat_response.get("conversation_control", {})
+
+        # Append assistant message to transcript (M_raw_dialogue)
+        asst_turn_id = f"trn_{uuid.uuid4()}"
+        asst_hash = hashlib.sha256(assistant_msg.encode("utf-8")).hexdigest()
+        self.context.store.append_dialogue_turn(
+            turn_id=asst_turn_id,
+            participant_id=pid,
+            session_id=sid,
+            role="assistant",
+            text=assistant_msg,
+            channel=channel,
+            consent_scope="raw_capture",
+            turn_hash=asst_hash
+        )
+
+        # 3. Consolidación de memorias
+        summary_delta = memory_update.get("episodic_summary_delta", [])
+        if summary_delta:
+            current_summary = self.context.store.get_dialogue_summary(pid)
+            new_summary = (current_summary + "\n" + "\n".join(summary_delta)).strip()
+            self.context.store.update_dialogue_summary(pid, new_summary)
+
+        # ACODE Hechos Semánticos
+        facts_delta = memory_update.get("semantic_facts_delta", [])
+        if facts_delta:
+            self.observability.report_start("ACODE", "Consolidando hechos cualitativos")
+            self.coding.ingest_candidate_facts(pid, sid, facts_delta)
+            self.observability.report_end("ACODE")
+
+        # AMIND Grafo Mental y Alfabetización
+        graph_delta = memory_update.get("graph_delta", {})
+        if graph_delta:
+            self.observability.report_start("AMIND", "Actualizando relaciones del grafo")
+            self.mental.apply_graph_delta(pid, graph_delta)
+            self.observability.report_end("AMIND")
+
+        values_delta = memory_update.get("values_vector_delta", {})
+        if values_delta:
+            self.observability.report_start("AMIND", "Actualizando vector de valores")
+            self.mental.update_values_vector(pid, values_delta)
+            self.observability.report_end("AMIND")
+
+        literacy_delta = memory_update.get("literacy_profile_delta", {})
+        if literacy_delta:
+            self.observability.report_start("AMIND", "Re-calculando brechas C1-C7")
+            self.mental.update_literacy_profile(pid, literacy_delta)
+            self.observability.report_end("AMIND")
+
+        # Brechas y banderas
+        gaps_update = memory_update.get("open_gaps_update", [])
+        if gaps_update:
+            self.context.store.update_open_gaps(pid, gaps_update)
+
+        risk_flags_update = memory_update.get("risk_flags", [])
+        if risk_flags_update:
+            self.context.store.update_risk_flags(pid, risk_flags_update)
+            
+            # Escalación si corresponde
+            self.observability.report_start("ASUP", "Registrando alertas en la cola de revisión")
+            from alfabetia_rural.domain.models import ReviewItem
+            from alfabetia_rural.domain.enums import ReviewRole
+            self.supervisor.open_review(
+                ReviewItem(
+                    pid=pid,
+                    stage="AETHNO_RISK",
+                    reason="Riesgos identificados en conversación etnográfica",
+                    payload={"risk_flags": risk_flags_update, "turn_id": turn_id},
+                    required_role=ReviewRole.data_auditor
+                )
+            )
+            self.observability.report_end("ASUP")
+
+        # Cargar estado actualizado
+        updated_model = self.context.store.load_mental_model(pid)
+        updated_gaps = self.context.store.get_open_gaps(pid)
+
+        return {
+            "status": "ok",
+            "assistant_message": assistant_msg,
+            "conversation_control": control,
+            "mental_model": updated_model.model_dump(mode="json") if updated_model else None,
+            "open_gaps": updated_gaps,
+            "risk_flags": risk_flags_update
+        }

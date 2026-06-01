@@ -12,6 +12,7 @@ import MentalModelsAnalysis from './pages/MentalModelsAnalysis';
 import P_DashboardResumen from './pages/P_DashboardResumen';
 import P_GestionConsentimiento from './pages/P_GestionConsentimiento';
 import P_Documentacion from './pages/P_Documentacion';
+import P_ChatEtnografico from './pages/P_ChatEtnografico';
 import P404 from './pages/P404';
 import ScrollToTop from './components/ScrollToTop';
 import { ToastProvider } from './components/ToastContext';
@@ -25,6 +26,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<P0_Home />} />
             <Route path="/registrar-relato" element={<P1_RegistrarRelato />} />
+            <Route path="/chat-etnografico" element={<P_ChatEtnografico />} />
             <Route path="/modelo-mental/:pid" element={<P2_ModeloMental />} />
             <Route path="/ruta-pedagogica/:pid" element={<P3_RutaPedagogica />} />
             <Route path="/revisiones" element={<P4_ColadeRevisiones />} />

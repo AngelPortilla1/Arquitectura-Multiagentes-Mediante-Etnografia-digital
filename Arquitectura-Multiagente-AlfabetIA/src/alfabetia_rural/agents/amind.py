@@ -114,7 +114,7 @@ class MentalModelAgent:
         ]
 
     def _base_literacy(self) -> dict[str, float]:
-        return {"C1": 1 / 6, "C2": 1 / 6, "C3": 1 / 6, "C4": 1 / 6, "C5": 1 / 6, "C6": 1 / 6}
+        return {"C1": 1 / 7, "C2": 1 / 7, "C3": 1 / 7, "C4": 1 / 7, "C5": 1 / 7, "C6": 1 / 7, "C7": 1 / 7}
 
     def _code_spec(self, code: str) -> dict | None:
         concept_nodes = {n.id: n for n in self._base_nodes()}
@@ -236,7 +236,201 @@ class MentalModelAgent:
         prev.inferred = prev.inferred and new_edge.inferred
 
     def _normalize_composition(self, literacy: dict[str, float]) -> dict[str, float]:
-        for domain in ("C1", "C2", "C3", "C4", "C5", "C6"):
+        for domain in ("C1", "C2", "C3", "C4", "C5", "C6", "C7"):
             literacy.setdefault(domain, 0.0)
         total = sum(max(v, 0.0) for v in literacy.values()) or 1.0
         return {k: round(max(v, 0.0) / total, 4) for k, v in sorted(literacy.items())}
+
+    def apply_graph_delta(self, pid: str, graph_delta: dict) -> MentalModel:
+        prev = self.context.store.load_mental_model(pid)
+        if not prev:
+            prev = MentalModel(
+                pid=pid,
+                nodes=self._base_nodes(),
+                edges=[],
+                values={},
+                literacy=self._base_literacy(),
+                confidence=0.45,
+                revision=1
+            )
+        
+        nodes = {node.id: node for node in prev.nodes}
+        edges = {edge.key(): edge for edge in prev.edges}
+        contradictions = list(prev.contradiction_flags)
+        
+        nodes_add = graph_delta.get("nodes_add_or_update", [])
+        for nd in nodes_add:
+            node_id = nd.get("node_id") or nd.get("id")
+            if not node_id:
+                continue
+            label = nd.get("label") or node_id
+            kind = nd.get("type") or nd.get("kind") or "concept"
+            confidence = nd.get("confidence", 0.5)
+            evidence_refs = nd.get("evidence_refs", [])
+            
+            if node_id in nodes:
+                nodes[node_id].label = label
+                nodes[node_id].kind = kind
+                nodes[node_id].confidence = clamp01(confidence)
+                nodes[node_id].evidence_refs = list(dict.fromkeys(nodes[node_id].evidence_refs + evidence_refs))
+            else:
+                nodes[node_id] = GraphNode(
+                    id=node_id,
+                    label=label,
+                    kind=kind,
+                    confidence=clamp01(confidence),
+                    evidence_refs=evidence_refs
+                )
+
+        edges_add = graph_delta.get("edges_add_or_update", [])
+        for ed in edges_add:
+            src = ed.get("source")
+            tgt = ed.get("target")
+            relation = ed.get("relation")
+            if not src or not tgt or not relation:
+                continue
+            polarity = ed.get("polarity", 1)
+            weight = ed.get("weight", 0.5)
+            evidence = ed.get("evidence", [])
+            evidence_refs = ed.get("evidence_refs", [])
+            inferred = ed.get("inferred", True)
+            uncertainty = ed.get("uncertainty", 0.5)
+            
+            new_edge = GraphEdge(
+                source=src,
+                target=tgt,
+                relation=relation,
+                polarity=polarity,
+                weight=clamp01(weight),
+                evidence=evidence,
+                evidence_refs=evidence_refs,
+                support_count=1,
+                inferred=inferred,
+                uncertainty=clamp01(uncertainty)
+            )
+            self._merge_edge(edges, new_edge, contradictions)
+
+        model = MentalModel(
+            pid=pid,
+            nodes=sorted(nodes.values(), key=lambda n: n.id),
+            edges=sorted(edges.values(), key=lambda e: (e.source, e.target, e.relation)),
+            values=prev.values,
+            literacy=prev.literacy,
+            preferences=prev.preferences,
+            evidence_refs=prev.evidence_refs,
+            uncertainty_sources=prev.uncertainty_sources,
+            contradiction_flags=contradictions[-20:],
+            confidence=prev.confidence,
+            revision=prev.revision + 1,
+            previous_revision_hash=prev.revision_hash,
+            consent_snapshot_hash=prev.consent_snapshot_hash,
+        )
+        self.context.store.save_mental_model(model)
+        self.context.store.append_audit(
+            AuditRecord(
+                agent="AMIND",
+                pid=pid,
+                action="apply_graph_delta",
+                memory_layer=MemoryLayer.graph,
+                payload=model.model_dump(mode="json"),
+            )
+        )
+        return model
+
+    def update_literacy_profile(self, pid: str, literacy_profile_delta: dict) -> MentalModel:
+        prev = self.context.store.load_mental_model(pid)
+        if not prev:
+            prev = MentalModel(
+                pid=pid,
+                nodes=self._base_nodes(),
+                edges=[],
+                values={},
+                literacy=self._base_literacy(),
+                confidence=0.45,
+                revision=1
+            )
+        
+        literacy = dict(prev.literacy)
+        for domain, delta_info in literacy_profile_delta.items():
+            if not isinstance(delta_info, dict):
+                continue
+            confidence = delta_info.get("confidence", 0.0)
+            need_score = delta_info.get("need_score")
+            if need_score is not None and (confidence > 0.0 or "confidence" not in delta_info):
+                literacy[domain] = clamp01(float(need_score))
+        
+        model = MentalModel(
+            pid=pid,
+            nodes=prev.nodes,
+            edges=prev.edges,
+            values=prev.values,
+            literacy=self._normalize_composition(literacy),
+            preferences=prev.preferences,
+            evidence_refs=prev.evidence_refs,
+            uncertainty_sources=prev.uncertainty_sources,
+            contradiction_flags=prev.contradiction_flags,
+            confidence=prev.confidence,
+            revision=prev.revision + 1,
+            previous_revision_hash=prev.revision_hash,
+            consent_snapshot_hash=prev.consent_snapshot_hash,
+        )
+        self.context.store.save_mental_model(model)
+        self.context.store.append_audit(
+            AuditRecord(
+                agent="AMIND",
+                pid=pid,
+                action="update_literacy_profile",
+                memory_layer=MemoryLayer.graph,
+                payload=model.model_dump(mode="json"),
+            )
+        )
+        return model
+
+    def update_values_vector(self, pid: str, values_vector_delta: dict) -> MentalModel:
+        prev = self.context.store.load_mental_model(pid)
+        if not prev:
+            prev = MentalModel(
+                pid=pid,
+                nodes=self._base_nodes(),
+                edges=[],
+                values={},
+                literacy=self._base_literacy(),
+                confidence=0.45,
+                revision=1
+            )
+        
+        values = dict(prev.values)
+        for val_key, val_info in values_vector_delta.items():
+            if not isinstance(val_info, dict):
+                continue
+            confidence = val_info.get("confidence", 0.0)
+            value = val_info.get("value")
+            if value is not None and (confidence > 0.0 or "confidence" not in val_info):
+                values[val_key] = clamp01(float(value))
+        
+        model = MentalModel(
+            pid=pid,
+            nodes=prev.nodes,
+            edges=prev.edges,
+            values=values,
+            literacy=prev.literacy,
+            preferences=prev.preferences,
+            evidence_refs=prev.evidence_refs,
+            uncertainty_sources=prev.uncertainty_sources,
+            contradiction_flags=prev.contradiction_flags,
+            confidence=prev.confidence,
+            revision=prev.revision + 1,
+            previous_revision_hash=prev.revision_hash,
+            consent_snapshot_hash=prev.consent_snapshot_hash,
+        )
+        self.context.store.save_mental_model(model)
+        self.context.store.append_audit(
+            AuditRecord(
+                agent="AMIND",
+                pid=pid,
+                action="update_values_vector",
+                memory_layer=MemoryLayer.graph,
+                payload=model.model_dump(mode="json"),
+            )
+        )
+        return model

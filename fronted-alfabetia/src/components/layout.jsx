@@ -31,6 +31,7 @@ export default function Layout() {
           // Diccionario para humanizar las rutas
           const routeNames = {
             'registrar-relato': 'Registrar Relato',
+            'chat-etnografico': 'Chat Etnográfico',
             'modelo-mental': 'Modelo Mental BDI',
             'ruta-pedagogica': 'Ruta Curricular',
             'revisiones': 'Cola de Revisiones',

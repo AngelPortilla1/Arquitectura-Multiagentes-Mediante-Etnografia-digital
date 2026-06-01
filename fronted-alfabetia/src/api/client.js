@@ -17,6 +17,8 @@ export const API_ENDPOINTS = {
 
 export const getMentalModelUrl = (pid) => `${API_ENDPOINTS.PARTICIPANTS}/${pid}/mental-model`;
 export const getRouteUrl = (pid) => `${API_ENDPOINTS.PARTICIPANTS}/${pid}/route`;
+export const getChatUrl = (pid) => `${API_ENDPOINTS.PARTICIPANTS}/${pid}/chat`;
+export const getChatHistoryUrl = (pid) => `${API_ENDPOINTS.PARTICIPANTS}/${pid}/chat/history`;
 export const getAuditUrl = (pid) => `${API_ENDPOINTS.AUDIT}`; // El backend actual usa /audit general y se filtra en el front
 export const getReviewApproveUrl = (id) => `${API_ENDPOINTS.REVIEWS}/${id}/approve`;
 export const getReviewRejectUrl = (id) => `${API_ENDPOINTS.REVIEWS}/${id}/reject`;

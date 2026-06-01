@@ -1,12 +1,17 @@
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException
+from typing import Any, Dict
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from alfabetia_rural.bootstrap import build_orchestrator, build_store
-from alfabetia_rural.domain.enums import ConsentScope, ReviewStatus
+from alfabetia_rural.domain.enums import ConsentScope, ReviewStatus, ReviewRole
 from alfabetia_rural.domain.models import EventEnvelope
 from alfabetia_rural.services.cold_start import run_cold_start
-from fastapi.middleware.cors import CORSMiddleware
 
 store = build_store()
 orchestrator = build_orchestrator(store=store)
@@ -28,12 +33,56 @@ app.add_middleware(
     allow_methods=["*"],       # Permite todos los métodos (GET, POST, OPTIONS, etc.)
     allow_headers=["*"],       # Permite todos los encabezados
 )
+
+def get_cors_headers(request: Request) -> Dict[str, str]:
+    origin = request.headers.get("origin")
+    headers: Dict[str, str] = {}
+    if origin and origin in origins:
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
+        headers["Access-Control-Allow-Methods"] = "*"
+        headers["Access-Control-Allow-Headers"] = "*"
+    return headers
+
+@app.exception_handler(Exception)
+def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    import traceback
+    traceback.print_exc()
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Internal Server Error: {str(exc)}"},
+        headers=get_cors_headers(request)
+    )
+
+@app.exception_handler(HTTPException)
+def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=get_cors_headers(request)
+    )
+
+@app.exception_handler(RequestValidationError)
+def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={"detail": exc.errors()},
+        headers=get_cors_headers(request)
+    )
+
 @app.get("/health")
 def health() -> dict:
     llm = orchestrator.explanation.llm
     provider = llm.provider_name if hasattr(llm, "provider_name") else "unknown"
     model = getattr(llm, "model", "stub")
     return {"status": "ok", "llm_provider": provider, "llm_model": model}
+
+
+class ChatRequest(BaseModel):
+    message: str
+    channel: str = "text"
+    session_id: str | None = None
+    consent: dict[str, Any] | None = None
 
 @app.get("/agents/status")
 def agents_status() -> dict:
@@ -44,6 +93,22 @@ def agents_status() -> dict:
 @app.post("/events")
 def ingest_event(event: EventEnvelope) -> dict:
     return orchestrator.process_event(event)
+
+
+@app.post("/participants/{pid}/chat")
+def chat_turn(pid: str, req: ChatRequest) -> dict:
+    return orchestrator.process_chat_turn(
+        pid=pid,
+        text=req.message,
+        channel=req.channel,
+        session_id=req.session_id,
+        consent_data=req.consent
+    )
+
+
+@app.get("/participants/{pid}/chat/history")
+def chat_history(pid: str) -> list[dict]:
+    return store.get_dialogue_transcript(pid)
 
 
 @app.get("/participants")
@@ -77,7 +142,30 @@ def get_model(pid: str) -> dict:
 def get_route(pid: str) -> dict:
     route = store.latest_route(pid)
     if not route:
-        raise HTTPException(status_code=404, detail="Ruta no encontrada")
+        # Intentar generar la ruta al vuelo si existe un modelo mental del chat
+        model = store.load_mental_model(pid)
+        if not model:
+            raise HTTPException(status_code=404, detail="Ruta y modelo mental no encontrados")
+        
+        # 1. Evaluar riesgos y equidad (AFAIR)
+        fairness = orchestrator.fairness.evaluate(model)
+        
+        # 2. Proponer ruta (APLAN)
+        route = orchestrator.planning.propose_route(model, fairness=fairness)
+        
+        # 3. Generar justificación (AEXPL)
+        route = orchestrator.explanation.explain(model, route)
+        
+        # 4. Guardar ruta
+        store.save_route(route)
+        
+        # 5. Registrar revisión curricular en cola (ASUP)
+        orchestrator.supervisor.open_curricular_review(
+            pid=pid,
+            reason="ruta candidata generada dinámicamente a partir de chat etnográfico requiere revisión humana",
+            payload=route.model_dump(mode="json"),
+            role=ReviewRole.curriculum_team,
+        )
     return route.model_dump(mode="json")
 
 

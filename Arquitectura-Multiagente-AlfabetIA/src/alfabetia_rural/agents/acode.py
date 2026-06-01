@@ -146,3 +146,18 @@ class CodingAgent:
             )
             seen.add(code)
         return out
+
+    def ingest_candidate_facts(self, pid: str, sid: str, facts_delta: list[dict]) -> None:
+        from alfabetia_rural.domain.models import AuditRecord
+        from alfabetia_rural.domain.enums import MemoryLayer
+        for fact in facts_delta:
+            self.context.store.append_audit(
+                AuditRecord(
+                    agent="ACODE",
+                    pid=pid,
+                    sid=sid,
+                    action="ingest_fact",
+                    memory_layer=MemoryLayer.semantic,
+                    payload=fact
+                )
+            )

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import ForceGraph2D from 'react-force-graph-2d';
+import { forceCollide } from 'd3-force-3d';
 import { getMentalModelUrl } from '../api/client';
 
 // ─── Paleta semántica (Material Design 3 Theme) ──────────────────────────────
@@ -13,8 +14,16 @@ const KIND_STYLE = {
   intention: { fill: '#c8f17a', stroke: '#203000', text: '#131f00', label: 'Intención' }, // tertiary-fixed
 };
 const DEFAULT_STYLE = KIND_STYLE.concept;
-
-const kindStyle = (kind) => KIND_STYLE[kind?.toLowerCase()] ?? DEFAULT_STYLE;
+const normalizeKind = (kind) => {
+  const k = kind?.toLowerCase() ?? '';
+  if (k === 'actor') return 'actor';
+  if (k === 'value' || k === 'valor') return 'value';
+  if (k === 'belief' || k === 'creencia') return 'belief';
+  if (k === 'fear' || k === 'temor' || k === 'barrera') return 'fear';
+  if (k === 'intention' || k === 'intencion' || k === 'intención' || k === 'necesidad' || k === 'preferencia' || k === 'opportunity') return 'intention';
+  return 'concept';
+};
+const kindStyle = (kind) => KIND_STYLE[normalizeKind(kind)] ?? DEFAULT_STYLE;
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 function Badge({ label, style = {}, className = '' }) {
@@ -391,7 +400,7 @@ export default function P2_ModeloMental() {
       if (res.ok) {
         const data = await res.json();
         setRawData({
-          nodes: data.nodes ?? [],
+          nodes: (data.nodes ?? []).map(n => ({ ...n, kind: normalizeKind(n.kind ?? n.group) })),
           edges: data.edges ?? data.links ?? [],
           values: data.values ?? {},
           literacy: data.literacy ?? {},
@@ -436,6 +445,7 @@ export default function P2_ModeloMental() {
     if (loading || !graphRef.current) return;
     graphRef.current.d3Force('charge').strength(-320);
     graphRef.current.d3Force('link').distance(l => 80 + (1 - (l.weight ?? 0.5)) * 80);
+    graphRef.current.d3Force('collide', forceCollide(node => (node.__r ?? 12) + 15)); // Evitar solapamiento
     setTimeout(() => graphRef.current?.zoomToFit(400, 60), 500);
   }, [loading, graphData]);
 

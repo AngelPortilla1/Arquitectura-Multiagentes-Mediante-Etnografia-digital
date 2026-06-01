@@ -108,6 +108,32 @@ class SQLiteStore:
                     data TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS dialogue_turns (
+                    turn_id TEXT PRIMARY KEY,
+                    participant_id TEXT NOT NULL,
+                    session_id TEXT NOT NULL,
+                    role TEXT NOT NULL,
+                    text TEXT NOT NULL,
+                    channel TEXT NOT NULL,
+                    consent_scope TEXT NOT NULL,
+                    hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS dialogue_summaries (
+                    participant_id TEXT PRIMARY KEY,
+                    summary TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS open_gaps (
+                    participant_id TEXT PRIMARY KEY,
+                    gaps TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS risk_flags (
+                    participant_id TEXT PRIMARY KEY,
+                    flags TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
             conn.commit()
@@ -171,6 +197,43 @@ class SQLiteStore:
             )
             conn.commit()
 
+    def _hydrate_evidence_refs(self, conn: sqlite3.Connection, model: MentalModel) -> MentalModel:
+        turns_rows = conn.execute(
+            "SELECT turn_id, session_id, participant_id, text, role, created_at FROM dialogue_turns WHERE participant_id=? ORDER BY created_at ASC", (model.pid,)
+        ).fetchall()
+        
+        from alfabetia_rural.domain.models import EvidenceRef, EvidenceKind
+        from alfabetia_rural.domain.enums import ConsentScope
+        
+        dynamic_evidence = []
+        for t in turns_rows:
+            ref1 = EvidenceRef(
+                source_event_id=t["turn_id"],
+                sid=t["session_id"],
+                pid=t["participant_id"],
+                evidence_id=t["turn_id"],
+                quote=t["text"],
+                kind=EvidenceKind.direct,
+                consent_scope=ConsentScope.semantic_processing,
+                confidence=1.0,
+                uncertainty=0.0
+            )
+            ref2 = EvidenceRef(
+                source_event_id=t["turn_id"],
+                sid=t["session_id"],
+                pid=t["participant_id"],
+                evidence_id=f"turn:{t['turn_id']}",
+                quote=t["text"],
+                kind=EvidenceKind.direct,
+                consent_scope=ConsentScope.semantic_processing,
+                confidence=1.0,
+                uncertainty=0.0
+            )
+            dynamic_evidence.extend([ref1, ref2])
+            
+        model.evidence_refs = list(model.evidence_refs) + dynamic_evidence
+        return model
+
     def load_mental_model(self, pid: str, revision: int | None = None) -> MentalModel | None:
         with self._conn() as conn:
             if revision is None:
@@ -179,7 +242,10 @@ class SQLiteStore:
                 ).fetchone()
             else:
                 row = conn.execute("SELECT data FROM mental_models WHERE pid=? AND revision=?", (pid, revision)).fetchone()
-            return MentalModel.model_validate(loads(row[0])) if row else None
+            if not row:
+                return None
+            model = MentalModel.model_validate(loads(row[0]))
+            return self._hydrate_evidence_refs(conn, model)
 
     def list_mental_models(self, current_only: bool = True) -> list[MentalModel]:
         query = "SELECT data FROM mental_models"
@@ -188,7 +254,8 @@ class SQLiteStore:
         query += " ORDER BY pid, revision"
         with self._conn() as conn:
             rows = conn.execute(query).fetchall()
-            return [MentalModel.model_validate(loads(row[0])) for row in rows]
+            models = [MentalModel.model_validate(loads(row[0])) for row in rows]
+            return [self._hydrate_evidence_refs(conn, m) for m in models]
 
     def save_route(self, route: LiteracyRoute) -> None:
         data = route.model_dump(mode="json")
@@ -534,3 +601,61 @@ class SQLiteStore:
                 "pending_deltas": pending_deltas,
                 "latest_segment": latest_segment
             }
+
+    def append_dialogue_turn(self, turn_id: str, participant_id: str, session_id: str, role: str, text: str, channel: str, consent_scope: str, turn_hash: str) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO dialogue_turns(turn_id, participant_id, session_id, role, text, channel, consent_scope, hash, created_at)
+                VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (turn_id, participant_id, session_id, role, text, channel, consent_scope, turn_hash, utcnow().isoformat())
+            )
+            conn.commit()
+
+    def get_dialogue_transcript(self, participant_id: str) -> list[dict[str, Any]]:
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT role, text, created_at, turn_id FROM dialogue_turns WHERE participant_id=? ORDER BY created_at, turn_id",
+                (participant_id,)
+            ).fetchall()
+            return [{"role": r["role"], "text": r["text"], "created_at": r["created_at"], "turn_id": r["turn_id"]} for r in rows]
+
+    def get_dialogue_summary(self, participant_id: str) -> str:
+        with self._conn() as conn:
+            row = conn.execute("SELECT summary FROM dialogue_summaries WHERE participant_id=?", (participant_id,)).fetchone()
+            return row["summary"] if row else ""
+
+    def update_dialogue_summary(self, participant_id: str, summary: str) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                "INSERT INTO dialogue_summaries(participant_id, summary, updated_at) VALUES(?, ?, ?) ON CONFLICT(participant_id) DO UPDATE SET summary=excluded.summary, updated_at=excluded.updated_at",
+                (participant_id, summary, utcnow().isoformat())
+            )
+            conn.commit()
+
+    def get_open_gaps(self, participant_id: str) -> list[dict[str, Any]]:
+        with self._conn() as conn:
+            row = conn.execute("SELECT gaps FROM open_gaps WHERE participant_id=?", (participant_id,)).fetchone()
+            return loads(row["gaps"]) if row else []
+
+    def update_open_gaps(self, participant_id: str, gaps: list[dict[str, Any]]) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                "INSERT INTO open_gaps(participant_id, gaps, updated_at) VALUES(?, ?, ?) ON CONFLICT(participant_id) DO UPDATE SET gaps=excluded.gaps, updated_at=excluded.updated_at",
+                (participant_id, dumps(gaps), utcnow().isoformat())
+            )
+            conn.commit()
+
+    def get_risk_flags(self, participant_id: str) -> list[dict[str, Any]]:
+        with self._conn() as conn:
+            row = conn.execute("SELECT flags FROM risk_flags WHERE participant_id=?", (participant_id,)).fetchone()
+            return loads(row["flags"]) if row else []
+
+    def update_risk_flags(self, participant_id: str, flags: list[dict[str, Any]]) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                "INSERT INTO risk_flags(participant_id, flags, updated_at) VALUES(?, ?, ?) ON CONFLICT(participant_id) DO UPDATE SET flags=excluded.flags, updated_at=excluded.updated_at",
+                (participant_id, dumps(flags), utcnow().isoformat())
+            )
+            conn.commit()

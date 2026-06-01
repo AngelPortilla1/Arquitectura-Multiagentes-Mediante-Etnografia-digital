@@ -46,7 +46,7 @@ dev = [
 ]
 
 [project.scripts]
-AlfabetIA = "alfabetia_rural.cli:app"
+alfabetia = "alfabetia_rural.cli:app"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

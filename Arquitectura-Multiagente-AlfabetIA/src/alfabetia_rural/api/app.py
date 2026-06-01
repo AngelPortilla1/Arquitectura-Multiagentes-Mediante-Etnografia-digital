@@ -12,6 +12,7 @@ from alfabetia_rural.bootstrap import build_orchestrator, build_store
 from alfabetia_rural.domain.enums import ConsentScope, ReviewStatus, ReviewRole
 from alfabetia_rural.domain.models import EventEnvelope
 from alfabetia_rural.services.cold_start import run_cold_start
+from alfabetia_rural.services.segmentation import recalculate_and_save_segments
 
 store = build_store()
 orchestrator = build_orchestrator(store=store)
@@ -229,6 +230,15 @@ def demo(use_stub: bool = False) -> dict:
         # Actualiza el orquestador global para usar el proveedor real (ej. Ollama)
         orchestrator = build_orchestrator(store=store, force_stub_llm=False)
         return run_cold_start(orchestrator, store)
+
+
+@app.post("/segments/recalculate")
+def recalculate_segments(use_stub: bool = False) -> list[dict]:
+    global orchestrator
+    orchestrator = build_orchestrator(store=store, force_stub_llm=use_stub)
+    segments = recalculate_and_save_segments(orchestrator, store)
+    return [s.model_dump(mode="json") for s in segments]
+
 
 @app.get("/dashboard/summary")
 def dashboard_summary() -> dict:

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ForceGraph2D from 'react-force-graph-2d';
 import { forceCollide } from 'd3-force-3d';
-import { getChatUrl, getChatHistoryUrl, getMentalModelUrl } from '../api/client';
+import { getChatUrl, getChatHistoryUrl, getMentalModelUrl, getRouteUrl } from '../api/client';
 import { useToast } from '../components/ToastContext';
 
 // ─── Paleta semántica (Material Design 3 Theme) ──────────────────────────────
@@ -81,8 +81,37 @@ export default function P_ChatEtnografico() {
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(false);
-  const [tabIndex, setTabIndex] = useState('grafo'); // 'grafo' | 'metricas'
+  const [tabIndex, setTabIndex] = useState('grafo'); // 'grafo' | 'metricas' | 'ruta'
   const [dimensions, setDimensions] = useState({ width: 480, height: 400 });
+
+  // Estados para la ruta pedagógica en el panel derecho
+  const [routeData, setRouteData] = useState(null);
+  const [loadingRoute, setLoadingRoute] = useState(false);
+
+  const fetchRoute = useCallback(async () => {
+    if (!pid) return;
+    setLoadingRoute(true);
+    try {
+      const response = await fetch(getRouteUrl(pid.trim()));
+      if (response.ok) {
+        const data = await response.json();
+        setRouteData(data);
+      } else {
+        setRouteData(null);
+      }
+    } catch (err) {
+      console.error('Error fetching route in chat:', err);
+      setRouteData(null);
+    } finally {
+      setLoadingRoute(false);
+    }
+  }, [pid]);
+
+  useEffect(() => {
+    if (tabIndex === 'ruta' && isSessionActive && pid) {
+      fetchRoute();
+    }
+  }, [tabIndex, isSessionActive, pid, fetchRoute]);
 
   // Datos cognitivos del participante (mental model, gaps, control, etc.)
   const [cognitiveData, setCognitiveData] = useState({
@@ -298,6 +327,11 @@ export default function P_ChatEtnografico() {
         setShouldContinue(resData.conversation_control.should_continue !== false);
       }
 
+      // Refrescar ruta si se está visualizando la pestaña de ruta
+      if (tabIndex === 'ruta') {
+        fetchRoute();
+      }
+
     } catch (err) {
       showToast(err.message, 'error');
       console.error(err);
@@ -502,30 +536,41 @@ export default function P_ChatEtnografico() {
           <div className="flex border-b border-outline-variant/30 bg-surface-container/30 shrink-0">
             <button
               onClick={() => setTabIndex('grafo')}
-              className={`flex-1 py-3.5 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+              className={`flex-1 py-3.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all ${
                 tabIndex === 'grafo'
                   ? 'text-primary border-b-2 border-primary bg-primary-container/10'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]">account_tree</span>
-              Grafo Mental (Gᵢ)
+              <span className="material-symbols-outlined text-[15px]">account_tree</span>
+              Grafo (Gᵢ)
             </button>
             <button
               onClick={() => setTabIndex('metricas')}
-              className={`flex-1 py-3.5 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+              className={`flex-1 py-3.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all ${
                 tabIndex === 'metricas'
                   ? 'text-primary border-b-2 border-primary bg-primary-container/10'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]">analytics</span>
+              <span className="material-symbols-outlined text-[15px]">analytics</span>
               Métricas BDI (vᵢ, ℓᵢ)
+            </button>
+            <button
+              onClick={() => setTabIndex('ruta')}
+              className={`flex-1 py-3.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all ${
+                tabIndex === 'ruta'
+                  ? 'text-primary border-b-2 border-primary bg-primary-container/10'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]">route</span>
+              Ruta (Rᵢ)
             </button>
           </div>
 
           <div ref={containerRef} className={`flex-1 min-h-0 relative ${tabIndex === 'grafo' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-            {tabIndex === 'grafo' ? (
+            {tabIndex === 'grafo' && (
               // Grafo Mental
               <div className="w-full h-full bg-surface-container-lowest/15 relative overflow-hidden">
                 {graphData.nodes.length === 0 ? (
@@ -564,7 +609,9 @@ export default function P_ChatEtnografico() {
                   </>
                 )}
               </div>
-            ) : (
+            )}
+            
+            {tabIndex === 'metricas' && (
               // Métricas y Dominios
               <div className="p-5 space-y-6">
                 
@@ -654,6 +701,74 @@ export default function P_ChatEtnografico() {
 
                 </div>
 
+              </div>
+            )}
+
+            {tabIndex === 'ruta' && (
+              // Vista compacta de la ruta pedagógica
+              <div className="p-5 space-y-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-secondary uppercase tracking-widest flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[16px]">route</span>
+                    Propuesta Curricular (Rᵢ)
+                  </h3>
+                  {routeData && (
+                    <button
+                      onClick={() => navigate(`/ruta-pedagogica/${pid}`)}
+                      className="text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 hover:bg-primary hover:text-on-primary px-2.5 py-1 rounded-full transition-all flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[12px]">open_in_new</span>
+                      Expandir Vista
+                    </button>
+                  )}
+                </div>
+
+                {loadingRoute ? (
+                  <div className="text-center py-10 animate-pulse text-primary text-xs font-bold">
+                    Descargando propuesta de ruta...
+                  </div>
+                ) : !routeData ? (
+                  <div className="text-center py-12 bg-surface-container/30 border border-dashed border-outline-variant/30 rounded-2xl p-6">
+                    <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-40 mb-2">route</span>
+                    <p className="text-xs font-bold text-on-surface-variant">No hay ruta generada todavía.</p>
+                    <p className="text-[10px] text-on-surface-variant opacity-70 mt-1">Concluye más turnos en el chat o genera la ruta directamente al finalizar.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-6 animate-in fade-in duration-300">
+                    
+                    {/* Tarjeta resumen ruta */}
+                    <div className="bg-surface-container/60 border border-outline-variant/30 p-4 rounded-2xl relative overflow-hidden">
+                      <div className="absolute top-0 left-0 w-1.5 h-full bg-primary"></div>
+                      <h4 className="font-bold text-primary text-sm">Ruta {routeData.route_type}</h4>
+                      <p className="text-[10px] text-on-surface-variant mt-1 italic">
+                        "{routeData.explanation || 'Sin justificación registrada.'}"
+                      </p>
+                    </div>
+
+                    {/* Pasos / Cronología simplificada */}
+                    <div className="relative border-l border-primary/25 ml-3 pl-5 space-y-5">
+                      {routeData.steps?.map((step, idx) => (
+                        <div key={idx} className="relative">
+                          {/* Pin */}
+                          <div className="absolute -left-[26px] top-1 w-3.5 h-3.5 rounded-full border-2 border-white bg-primary shadow-sm flex items-center justify-center text-[7px] text-on-primary font-bold">
+                            {idx + 1}
+                          </div>
+                          
+                          <div className="bg-surface-container/30 border border-outline-variant/20 p-3 rounded-xl hover:border-outline transition-colors">
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-[9px] font-black text-primary uppercase tracking-widest">{step.module_id}</span>
+                              <span className="text-[8px] bg-surface-container px-1.5 py-0.5 rounded text-on-surface-variant uppercase font-mono">{step.modality}</span>
+                            </div>
+                            <h5 className="font-bold text-on-surface text-xs">{step.title}</h5>
+                            <p className="text-[10px] text-on-surface-variant mt-1 leading-snug line-clamp-2" title={step.assessment || step.rationale}>
+                              {step.assessment || step.rationale}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

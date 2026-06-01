@@ -317,6 +317,11 @@ class SQLiteStore:
             rows = conn.execute("SELECT data FROM segments ORDER BY segment_id").fetchall()
             return [Segment.model_validate(loads(row[0])) for row in rows]
 
+    def clear_segments(self) -> None:
+        with self._conn() as conn:
+            conn.execute("DELETE FROM segments")
+            conn.commit()
+
     def save_review(self, item: ReviewItem) -> None:
         with self._conn() as conn:
             conn.execute(

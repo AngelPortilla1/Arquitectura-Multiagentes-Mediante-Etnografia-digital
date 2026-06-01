@@ -7,10 +7,39 @@ export default function P5_Segmentos() {
   const [segments, setSegments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [recalculating, setRecalculating] = useState(false);
+  const [successMessage, setSuccessMessage] = useState(null);
 
   useEffect(() => {
     fetchSegments();
   }, []);
+
+  const handleRecalculate = async () => {
+    setRecalculating(true);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.RECALCULATE_SEGMENTS, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      if (response.ok) {
+        setSuccessMessage('¡Segmentos comunitarios y rutas de centroides recalculados exitosamente!');
+        setTimeout(() => setSuccessMessage(null), 5000);
+        await fetchSegments();
+      } else {
+        throw new Error('Error al recalcular segmentos en el servidor.');
+      }
+    } catch (err) {
+      console.error(err);
+      setError('No se pudo recalcular los segmentos. Verifica la conexión con el servidor.');
+      setTimeout(() => setError(null), 5000);
+    } finally {
+      setRecalculating(false);
+    }
+  };
 
   const fetchSegments = async () => {
 
@@ -48,19 +77,56 @@ export default function P5_Segmentos() {
     <div className="max-w-6xl mx-auto py-8 px-4">
       
       {/* Header */}
-      <header className="mb-10">
-        <div className="flex items-center gap-3 mb-2">
-          <button onClick={() => navigate('/')} className="text-on-surface-variant hover:text-primary transition-colors">
-            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0" }}>arrow_back</span>
-          </button>
-          <h1 className="font-display-lg text-3xl md:text-4xl font-bold text-on-surface">
-            Segmentos Comunitarios
-          </h1>
+      <header className="mb-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <button onClick={() => navigate('/')} className="text-on-surface-variant hover:text-primary transition-colors">
+              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0" }}>arrow_back</span>
+            </button>
+            <h1 className="font-display-lg text-3xl md:text-4xl font-bold text-on-surface">
+              Segmentos Comunitarios
+            </h1>
+          </div>
+          <p className="font-body-md text-on-surface-variant ml-10">
+            Agrupación de productores por similitud semántica en sus modelos mentales (Creencias y Desconfianza).
+          </p>
         </div>
-        <p className="font-body-md text-on-surface-variant ml-10">
-          Agrupación de productores por similitud semántica en sus modelos mentales (Creencias y Desconfianza).
-        </p>
+
+        <div className="flex flex-col items-end gap-2 shrink-0 ml-10 md:ml-0">
+          <button
+            onClick={handleRecalculate}
+            disabled={recalculating}
+            className={`px-6 py-3 rounded-xl font-label-md flex items-center gap-2 transition-all duration-300
+              ${!recalculating
+                ? 'bg-primary text-on-primary hover:shadow-lg hover:-translate-y-0.5'
+                : 'bg-surface-container-highest text-outline cursor-not-allowed'
+              }`}
+          >
+            <span className={`material-symbols-outlined text-xl ${recalculating ? 'animate-spin' : ''}`}>
+              {recalculating ? 'sync' : 'group_work'}
+            </span>
+            {recalculating ? 'Recalculando...' : 'Recalcular Segmentos'}
+          </button>
+        </div>
       </header>
+
+      {/* Alertas de feedback */}
+      {(successMessage || error) && (
+        <div className="mb-6 ml-10 md:ml-0 max-w-2xl">
+          {successMessage && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-2xl flex items-center gap-2 text-sm shadow-sm">
+              <span className="material-symbols-outlined text-emerald-600">check_circle</span>
+              <span>{successMessage}</span>
+            </div>
+          )}
+          {error && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl flex items-center gap-2 text-sm shadow-sm">
+              <span className="material-symbols-outlined text-rose-600">error</span>
+              <span>{error}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Grid de Segmentos */}
       {segments.length === 0 ? (

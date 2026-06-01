@@ -103,6 +103,7 @@ export default function P_GestionConsentimiento() {
   const [loading, setLoading] = useState(true);
   const [revoking, setRevoking] = useState(null); // "pid:scope" o "pid:all"
   const [confirmModal, setConfirmModal] = useState(null);
+  const [confirmText, setConfirmText] = useState('');
   const { showToast } = useToast();
 
   const fetchData = useCallback(async () => {
@@ -128,10 +129,12 @@ export default function P_GestionConsentimiento() {
   }, [fetchData]);
 
   const handleRevoke = (pid, scope) => {
+    setConfirmText('');
     setConfirmModal({ pid, scope });
   };
 
   const handleRevokeAll = (pid) => {
+    setConfirmText('');
     setConfirmModal({ pid, scope: null });
   };
 
@@ -383,7 +386,7 @@ export default function P_GestionConsentimiento() {
             <p className="text-sm text-on-surface-variant text-center mb-2">
               Esta acción es <strong>irreversible</strong>. Se generará un tombstone criptográfico en la auditoría.
             </p>
-            <div className="bg-surface-container rounded-2xl p-4 text-center mb-6">
+            <div className="bg-surface-container rounded-2xl p-4 text-center mb-4">
               <p className="text-xs text-on-surface-variant mb-1">Participante</p>
               <p className="font-mono font-bold text-primary">{confirmModal.pid}</p>
               {confirmModal.scope && (
@@ -393,6 +396,22 @@ export default function P_GestionConsentimiento() {
                 </>
               )}
             </div>
+            
+            {/* Input de confirmación doble (Trazabilidad y Prevención de errores) */}
+            <div className="mt-4 mb-6">
+              <label htmlFor="confirmTextVal" className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 text-center">
+                Escribe <span className="font-mono text-error font-bold">CONFIRMAR</span> para proceder:
+              </label>
+              <input
+                type="text"
+                id="confirmTextVal"
+                placeholder="CONFIRMAR"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                className="w-full bg-surface-container border border-outline-variant rounded-xl px-4 py-2.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-error/20 focus:border-error transition-all font-bold text-error uppercase"
+              />
+            </div>
+
             <div className="flex gap-3">
               <button
                 onClick={() => setConfirmModal(null)}
@@ -402,10 +421,11 @@ export default function P_GestionConsentimiento() {
               </button>
               <button
                 onClick={executeRevoke}
-                className="flex-1 px-5 py-3 rounded-2xl bg-error text-on-error font-bold hover:shadow-md hover:-translate-y-0.5 transition-all text-sm flex items-center justify-center gap-2"
+                disabled={confirmText.trim().toUpperCase() !== 'CONFIRMAR'}
+                className="flex-1 px-5 py-3 rounded-2xl bg-error text-on-error font-bold hover:shadow-md hover:-translate-y-0.5 disabled:bg-outline-variant/30 disabled:text-outline disabled:cursor-not-allowed transition-all text-sm flex items-center justify-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]">delete_forever</span>
-                Confirmar Revocación
+                Confirmar
               </button>
             </div>
           </div>

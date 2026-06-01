@@ -5,6 +5,8 @@ import { API_ENDPOINTS } from '../api/client';
 export default function P0_Home() {
   const [pidSearch, setPidSearch] = useState('');
   const [summary, setSummary] = useState(null);
+  const [participants, setParticipants] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -19,7 +21,19 @@ export default function P0_Home() {
         console.error('Error fetching dashboard summary:', err);
       }
     };
+    const fetchParticipants = async () => {
+      try {
+        const response = await fetch(API_ENDPOINTS.PARTICIPANTS);
+        if (response.ok) {
+          const data = await response.json();
+          setParticipants(data);
+        }
+      } catch (err) {
+        console.error('Error fetching participants:', err);
+      }
+    };
     fetchSummary();
+    fetchParticipants();
   }, []);
 
   const handleSearch = (target) => {
@@ -34,22 +48,35 @@ export default function P0_Home() {
       {/* Hero Section */}
       <div className="text-center mb-8 max-w-3xl">
         <h1 className="font-display-lg text-4xl md:text-[48px] font-bold text-on-surface mb-6 leading-tight">
-          Sistema de apoyo decisional
+          AlfabetIA: Ecosistema Multiagente de Etnografía Rural
         </h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-          Seleccione su rol en el sistema. AlfabetIA Rural adapta sus agentes de Inteligencia Artificial para acompañar la alfabetización digital, respetando los saberes y el contexto de las comunidades campesinas.
+          Seleccione su rol en el sistema. AlfabetIA utiliza agentes de Inteligencia Artificial para facilitar la alfabetización digital y la investigación etnográfica, co-creando conocimiento con las comunidades campesinas y valorando sus saberes locales.
         </p>
       </div>
 
-      <div className="mb-10 text-center animate-in fade-in duration-700 delay-150">
-        <Link to="/dashboard" className="inline-flex items-center gap-2 bg-primary text-on-primary px-6 py-2.5 rounded-full font-bold hover:opacity-90 transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 border border-primary/20">
-          <span className="material-symbols-outlined text-[18px]">query_stats</span>
-          Ver Estado General del Sistema
-        </Link>
+      <div className="mb-10 text-center flex flex-col items-center gap-3 animate-in fade-in duration-700 delay-150">
+        <span className="px-3.5 py-1 bg-primary/5 text-primary border border-primary/30 rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-2">
+          <div className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+          </div>
+          Interactuar en vivo
+        </span>
+        <div className="flex flex-col sm:flex-row items-center gap-4 justify-center">
+          <Link to="/chat-etnografico" className="inline-flex items-center gap-3 bg-primary text-on-primary px-8 py-4 rounded-2xl font-bold text-lg hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-1 transition-all duration-300 group">
+            <span className="material-symbols-outlined text-2xl group-hover:rotate-12 transition-transform" style={{ fontVariationSettings: "'FILL' 1" }}>chat</span>
+            Iniciar Conversación Etnográfica
+          </Link>
+          <Link to="/dashboard" className="inline-flex items-center gap-2 bg-surface-container-highest text-on-surface px-6 py-4 rounded-2xl font-bold text-sm hover:bg-surface-container-high hover:-translate-y-0.5 transition-all border border-outline-variant/30">
+            <span className="material-symbols-outlined text-[18px]">query_stats</span>
+            Ver Estado del Sistema
+          </Link>
+        </div>
       </div>
 
       {/* Quick Lookup Panel (Optimizada) */}
-      <div className="w-full max-w-[1000px] bg-surface/80 backdrop-blur-lg border border-white/40 shadow-sm rounded-3xl p-6 mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="w-full max-w-[1000px] relative z-20 bg-surface/80 backdrop-blur-lg border border-white/40 shadow-sm rounded-3xl p-6 mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
         <div className="flex flex-col md:flex-row items-center gap-4">
           <div className="flex-1 w-full relative group">
             <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant group-focus-within:text-primary transition-colors">person_search</span>
@@ -57,10 +84,41 @@ export default function P0_Home() {
               type="text"
               placeholder="Ingresa el PID (ID del Productor, ej: p1, don_aurelio)"
               value={pidSearch}
-              onChange={(e) => setPidSearch(e.target.value)}
+              onChange={(e) => {
+                setPidSearch(e.target.value);
+                setShowSuggestions(true);
+              }}
+              onFocus={() => setShowSuggestions(true)}
+              onBlur={() => {
+                setTimeout(() => setShowSuggestions(false), 200);
+              }}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch('modelo-mental')}
               className="w-full bg-surface-container-highest border border-outline-variant rounded-2xl pl-12 pr-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
             />
+            {showSuggestions && (pidSearch.trim() ? participants.filter(p => p.pid.toLowerCase().includes(pidSearch.toLowerCase())) : []).length > 0 && (
+              <ul className="absolute left-0 right-0 mt-2 bg-surface/95 backdrop-blur-md border border-outline-variant/30 rounded-2xl shadow-xl z-50 max-h-60 overflow-y-auto py-2">
+                {(pidSearch.trim() ? participants.filter(p => p.pid.toLowerCase().includes(pidSearch.toLowerCase())) : []).map((p) => (
+                  <li key={p.pid}>
+                    <button
+                      type="button"
+                      onMouseDown={() => {
+                        setPidSearch(p.pid);
+                        setShowSuggestions(false);
+                      }}
+                      className="w-full text-left px-5 py-3 hover:bg-primary-container/20 text-on-surface font-mono text-sm flex items-center justify-between group transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="material-symbols-outlined text-primary text-lg">person</span>
+                        <span>{p.pid}</span>
+                      </div>
+                      <span className="text-[10px] uppercase tracking-wider font-bold bg-surface-container-high px-2 py-0.5 rounded text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors">
+                        Rev. {p.revision}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="flex gap-2 w-full md:w-auto">

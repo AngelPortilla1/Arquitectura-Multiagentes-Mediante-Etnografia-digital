@@ -5,7 +5,7 @@ import { useApiStatus } from '../hooks/useApiStatus';
 import { useAgentSwarmStatus } from '../hooks/useAgentSwarmStatus';
 import { AgentStatusDropdown } from './agents/AgentStatusDropdown';
 import { useToast } from './ToastContext';
-import LogoEtnoia from '../assets/LogoEtnoia.png';
+import LogoAlfabetia from '../assets/LogoAlfabetia.png';
 
 export default function Header() {
   const location = useLocation();
@@ -54,7 +54,7 @@ export default function Header() {
               <span className="material-symbols-outlined">menu</span>
             </button>
             <Link to="/" className="flex items-center gap-3 text-primary truncate hover:opacity-80 transition-opacity">
-              <img src={LogoEtnoia} alt="Logo AlfabetIA" className="h-9 w-auto object-contain flex-shrink-0" />
+              <img src={LogoAlfabetia} alt="Logo AlfabetIA" className="h-9 w-auto object-contain flex-shrink-0" />
               <span className="hidden sm:block font-display-lg text-lg lg:text-xl font-bold truncate tracking-tight">AlfabetIA Rural</span>
             </Link>
           </div>
@@ -153,7 +153,7 @@ export default function Header() {
             <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent pointer-events-none"></div>
             <div className="flex items-center gap-4 relative z-10">
               <div className="bg-white p-1.5 rounded-xl shadow-sm border border-outline-variant/20">
-                <img src={LogoEtnoia} alt="Logo" className="h-8 w-auto object-contain" />
+                <img src={LogoAlfabetia} alt="Logo" className="h-8 w-auto object-contain" />
               </div>
               <div>
                 <h2 className="font-display-lg text-xl font-bold text-primary leading-none tracking-tight mb-1">AlfabetIA</h2>

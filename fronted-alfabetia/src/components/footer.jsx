@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import LogoAlfabetia from '../assets/LogoAlfabetia.png';
 
 const Footer = () => (
   <footer className="w-full px-4 sm:px-margin-mobile lg:px-margin-desktop pb-8 mt-auto">
@@ -10,9 +11,12 @@ const Footer = () => (
           
           {/* Branding & Info de Tesis */}
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left shrink-0">
-            <h4 className="text-lg font-bold bg-gradient-to-r from-primary to-secondary-container bg-clip-text text-transparent tracking-tight">
-              AlfabetIA Rural
-            </h4>
+            <div className="flex items-center gap-3">
+              <img src={LogoAlfabetia} alt="Logo AlfabetIA" className="h-8 w-auto object-contain flex-shrink-0 grayscale opacity-80 hover:grayscale-0 hover:opacity-100 transition-all duration-300" />
+              <h4 className="text-lg font-bold bg-gradient-to-r from-primary to-secondary-container bg-clip-text text-transparent tracking-tight">
+                AlfabetIA Rural
+              </h4>
+            </div>
             <p className="text-xs text-on-surface-variant/60 mt-1 font-medium max-w-[260px]">
               © 2026 · AlfabetIA Rural · Arquitectura Multiagentes
             </p>

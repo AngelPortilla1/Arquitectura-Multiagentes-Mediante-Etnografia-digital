@@ -45,63 +45,58 @@ export default function P_Documentacion() {
               Arquitectura Multiagente Cooperativa
             </h2>
             <p className="text-on-surface-variant text-sm leading-relaxed">
-              AlfabetIA Rural utiliza un ecosistema de agentes inteligentes que interactúan en capas de memoria independientes
-              para procesar las narrativas rurales y adaptarlas a herramientas de aprendizaje digital:
+              AlfabetIA Rural utiliza un ecosistema de 10 agentes inteligentes especializados que interactúan a través de 6 capas de memoria independientes para procesar relatos rurales y proponer rutas pedagógicas auditables:
             </p>
 
             <div className="space-y-4">
-              {/* M_per */}
+              {/* Adquisición territorial */}
               <div className="flex gap-4 p-4 rounded-2xl bg-primary-fixed/20 border border-primary-fixed-dim/40">
                 <div className="shrink-0 w-10 h-10 rounded-xl bg-white/60 border border-primary-fixed-dim/40 flex items-center justify-center">
-                  <span className="material-symbols-outlined font-black text-on-primary-fixed-variant">spatial_audio</span>
+                  <span className="material-symbols-outlined font-black text-on-primary-fixed-variant">input</span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-on-primary-fixed-variant">Agente de Percepción (M_per)</h3>
+                  <h3 className="font-bold text-sm text-on-primary-fixed-variant">Adquisición (AING, AETHNO, ACODE)</h3>
                   <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                    Normaliza los relatos de entrada (audio o texto), identificando el dialecto local, terminología agrícola
-                    y fragmentos claves de desconfianza o interés tecnológico.
+                    Capturan y normalizan relatos (texto/audio), extraen dialectos locales y aplican codificación cualitativa heurística y asistida por LLM en la capa de memoria <strong>M_raw</strong> y <strong>M_sem</strong>.
                   </p>
                 </div>
               </div>
 
-              {/* M_bdi */}
+              {/* Interpretación Netnográfica */}
               <div className="flex gap-4 p-4 rounded-2xl bg-secondary-fixed/20 border border-secondary-fixed-dim/40">
                 <div className="shrink-0 w-10 h-10 rounded-xl bg-white/60 border border-secondary-fixed-dim/40 flex items-center justify-center">
                   <span className="material-symbols-outlined font-black text-on-secondary-fixed-variant">psychology</span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-on-secondary-fixed-variant">Agente Cognitivo (M_bdi)</h3>
+                  <h3 className="font-bold text-sm text-on-secondary-fixed-variant">Interpretación Cognitiva (AMIND)</h3>
                   <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                    Modela el perfil BDI (Creencias, Deseos, Intenciones) del productor como un grafo formal de conocimiento ($G_i$).
-                    Calcula valores culturales ($v_i$), nivel de alfabetización digital ($\ell_i$) e incertidumbre ($q_i$).
+                    Reconstruye el modelo mental en la capa <strong>M_graph</strong> como un grafo formal $M_i = (G_i, v_i, \ell_i, q_i)$ de conceptos, relaciones causales, valores y perfiles de alfabetización digital.
                   </p>
                 </div>
               </div>
 
-              {/* M_ped */}
+              {/* Apoyo Pedagógico */}
               <div className="flex gap-4 p-4 rounded-2xl bg-tertiary-fixed/20 border border-tertiary-fixed-dim/40">
                 <div className="shrink-0 w-10 h-10 rounded-xl bg-white/60 border border-tertiary-fixed-dim/40 flex items-center justify-center">
                   <span className="material-symbols-outlined font-black text-on-tertiary-fixed-variant">local_library</span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-on-tertiary-fixed-variant">Agente Pedagógico (M_ped)</h3>
+                  <h3 className="font-bold text-sm text-on-tertiary-fixed-variant">Apoyo Curricular (APLAN, AEXPL)</h3>
                   <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                    Traduce el modelo mental del productor en una propuesta de ruta pedagógica modular. Adapta la terminología
-                    y el orden de los módulos educativos basándose en sus temores y fortalezas detectados.
+                    Proponen rutas pedagógicas modulares sobre el currículo L0 y explicaciones transparentes en la capa <strong>M_curr</strong> a partir de los perfiles y necesidades estimadas en el grafo.
                   </p>
                 </div>
               </div>
 
-              {/* M_gov */}
+              {/* Control Normativo y Seguridad */}
               <div className="flex gap-4 p-4 rounded-2xl bg-error-container/20 border border-error/20">
                 <div className="shrink-0 w-10 h-10 rounded-xl bg-white/60 border border-error/20 flex items-center justify-center">
                   <span className="material-symbols-outlined font-black text-on-error-container">gavel</span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-on-error-container">Agente de Gobernanza (M_gov)</h3>
+                  <h3 className="font-bold text-sm text-on-error-container">Gobernanza y Auditoría (AGOV, ASUP, AFAIR, ASYNC)</h3>
                   <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                    Asegura el cumplimiento de las políticas de privacidad. Monitorea los consentimientos otorgados,
-                    controla la inmutabilidad de la auditoría y ejecuta la purga definitiva de datos si se revoca el consentimiento (Derecho al Olvido).
+                    Verifican consentimientos (<strong>M_policy</strong>), evalúan riesgos de sesgo y equidad, gestionan la cola de sincronización offline, y mantienen la bitácora inmutable por hash-chain (<strong>M_audit</strong>).
                   </p>
                 </div>
               </div>

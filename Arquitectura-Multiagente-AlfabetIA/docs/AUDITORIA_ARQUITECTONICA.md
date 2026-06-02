@@ -17,9 +17,8 @@
 - El agrupamiento usa un sustituto transparente de distancia de edición de grafo; aún no implementa GED exacta por costo calibrado.
 - La cobertura de equidad se limita a señales disponibles y consentidas; no inferir categorías sensibles sin co-diseño.
 - La reconciliación offline detecta conflictos por hash, pero no resuelve conflictos semánticos automáticamente.
-- `_base_literacy` en AMIND solo inicializa C1-C6; el dominio C7 (*soberanía tecnológica rural*) se agrega
-  dinámicamente solo cuando `digital_distrust` está presente, lo que puede producir composiciones de
-  alfabetización inconsistentes entre participantes con y sin ese código.
+- Anteriormente, `_base_literacy` en AMIND solo inicializaba C1-C6, pero en la versión actual se ha resuelto inicializando C1-C7 con fracción igual (1/7), garantizando una composición consistente.
+
 - Las `startup_routes` definidas en `l0_curriculum.yaml` son orientaciones de diseño; APLAN no las lee
   directamente. La selección real de módulos opera ínicamente por `_tags_for_model` y el scoring
   `_choose_module`.

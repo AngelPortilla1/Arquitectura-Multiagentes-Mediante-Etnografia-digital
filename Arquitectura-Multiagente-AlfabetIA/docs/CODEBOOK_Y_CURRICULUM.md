@@ -62,12 +62,12 @@ planificador (APLAN) lo mapea al dominio C1 con actividad de simulación offline
 | C6 | Experimentación local segura con herramientas digitales |
 | **C7** | **Desconfianza, seguridad y soberanía tecnológica rural** *(dominio regional añadido)* |
 
-> C7 se introdujo en versión `L0-2026-04` para dar soporte curricular al código regional
+> C7 se introdujo en la versión `L0-2026-04` para dar soporte curricular al código regional
 > `digital_distrust`. El perfil composicional de alfabetización en AMIND (`_base_literacy`)
-> **solo inicializa C1–C6 con fracción igual**; C7 se agrega dinámicamente cuando el
-> código `digital_distrust` actualiza el modelo mental (llave `"C7"` no inicializada,
-> se añade con delta 0.08). Esto es una **deuda técnica conocida**: la normalización
-> de composición en `_normalize_composition` solo garantiza C1-C6 como base.
+> **inicializa los 7 dominios (C1–C7) con fracción igual (1/7)** de manera estándar.
+> La normalización en `_normalize_composition` garantiza que los 7 dominios se mantengan
+> consistentes y balanceados cuando se aplican actualizaciones dinámicas sobre el modelo mental.
+
 
 ### 2.2 Rutas de arranque (`startup_routes`)
 

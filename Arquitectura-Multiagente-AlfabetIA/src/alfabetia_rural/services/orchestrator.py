@@ -263,6 +263,23 @@ class Orchestrator:
             return {"status": "blocked", "stage": "AGOV", "reasons": governance.reasons}
         self.observability.report_end("AGOV")
 
+        # Prepend initial greeting to dialogue turns if history is empty
+        db_history = self.context.store.get_dialogue_transcript(pid)
+        if not db_history:
+            asst_greet_id = f"trn_greet_{uuid.uuid4()}"
+            greet_text = "Antes de conversar, necesito confirmar que usted está de acuerdo. La conversación es voluntaria y busca entender sus necesidades de aprendizaje sobre tecnología e inteligencia artificial. ¿Me autoriza a continuar?"
+            greet_hash = hashlib.sha256(greet_text.encode("utf-8")).hexdigest()
+            self.context.store.append_dialogue_turn(
+                turn_id=asst_greet_id,
+                participant_id=pid,
+                session_id=sid,
+                role="assistant",
+                text=greet_text,
+                channel=channel,
+                consent_scope="raw_capture",
+                turn_hash=greet_hash
+            )
+
         # Append user message to transcript (M_raw_dialogue)
         turn_id = f"trn_{uuid.uuid4()}"
         turn_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -363,6 +380,10 @@ class Orchestrator:
                 )
             )
             self.observability.report_end("ASUP")
+
+        # Manejo de revocación por rechazo de consentimiento
+        if control.get("should_continue") is False and control.get("stop_reason") == "consent_refused":
+            self.context.store.revoke_pid(pid, reason="consent_refused")
 
         # Cargar estado actualizado
         updated_model = self.context.store.load_mental_model(pid)

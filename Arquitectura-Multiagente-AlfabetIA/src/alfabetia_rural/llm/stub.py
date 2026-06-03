@@ -7,8 +7,41 @@ class StubLLMClient:
     provider_name = "stub"
 
     def complete_json(self, task: str, payload: dict[str, Any]) -> dict[str, Any]:
-        text = str(payload.get("normalized_text") or payload.get("text") or "").lower()
+        text = str(payload.get("normalized_text") or payload.get("text") or payload.get("recent_user_message") or "").lower()
         if task == "ethnographic_chat":
+            if text.strip() in ("no", "no acepto", "no autorizo"):
+                return {
+                    "assistant_message": "Entiendo. Al no otorgar su consentimiento, no procederemos. Que tenga un buen día.",
+                    "conversation_control": {
+                        "phase": "consent",
+                        "selected_probe_type": "closure_summary",
+                        "reason_for_probe": "El participante rechazó el consentimiento.",
+                        "coverage_target": [],
+                        "fatigue_level_estimate": "low",
+                        "should_continue": False,
+                        "stop_reason": "consent_refused"
+                    },
+                    "memory_update": {
+                        "append_transcript": {
+                            "participant_id": payload.get("participant_id", "p1"),
+                            "session_id": payload.get("session_id", "s1"),
+                            "turn_id": payload.get("turn_id", "t1"),
+                            "user_message_summary": "Rechazo de consentimiento",
+                            "assistant_question": "pregunta formulada",
+                            "channel": payload.get("channel", "text"),
+                            "consent_scope_used": "none"
+                        },
+                        "episodic_summary_delta": [],
+                        "semantic_facts_delta": [],
+                        "graph_delta": {},
+                        "literacy_profile_delta": {},
+                        "values_vector_delta": {},
+                        "preferences_delta": {},
+                        "open_gaps_update": [],
+                        "risk_flags": [],
+                        "audit_note": "Consentimiento rechazado."
+                    }
+                }
             return {
                 "assistant_message": f"Entiendo su comentario sobre '{text[:40]}...'. ¿Podría contarme más sobre cómo gestiona esto en su finca?",
                 "conversation_control": {

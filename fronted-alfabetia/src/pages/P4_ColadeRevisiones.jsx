@@ -354,13 +354,13 @@ export default function P4_ColadeRevisiones() {
                           if (src === 'llm_error') {
                             return (
                               <span className="text-[10px] bg-warning-container/30 text-warning px-2 py-0.5 rounded-full ml-2 border border-warning/30 font-bold">
-                                LLM FALLÓ — HEURÍSTICA ACTIVA
+                                LLM FALLÓ — DETERMINISTA ACTIVO
                               </span>
                             );
                           }
                           return (
                             <span className="text-[10px] bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded-full ml-2 border border-outline-variant/30 font-medium">
-                              {isStubMode ? 'HEURÍSTICA (STUB)' : 'HEURÍSTICA (SIN LLM)'}
+                              {isStubMode ? 'DETERMINISTA (STUB)' : 'DETERMINISTA (SIN LLM)'}
                             </span>
                           );
                         })()}

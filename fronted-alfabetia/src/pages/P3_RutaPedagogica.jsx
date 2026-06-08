@@ -110,7 +110,7 @@ export default function P3_RutaPedagogica() {
                 return (
                   <div className="flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-bold uppercase bg-warning-container/20 border-warning/30 text-warning">
                     <span className="material-symbols-outlined text-sm">warning_amber</span>
-                    LLM Falló — Heurística Activa
+                    LLM Falló — Determinista Activo
                   </div>
                 );
               }
@@ -118,7 +118,7 @@ export default function P3_RutaPedagogica() {
               return (
                 <div className="flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-bold uppercase bg-surface-container-high border-outline-variant/30 text-on-surface-variant">
                   <span className="material-symbols-outlined text-sm">settings</span>
-                  {isStubMode ? 'Heurística (Stub)' : 'Heurística (sin LLM)'}
+                  {isStubMode ? 'Determinista (Stub)' : 'Determinista (sin LLM)'}
                 </div>
               );
             })()}
@@ -144,7 +144,7 @@ export default function P3_RutaPedagogica() {
                   <span className="text-[10px] bg-warning-container/30 text-warning px-2 py-0.5 rounded-full uppercase tracking-wider font-bold border border-warning/30">⚠ LLM Falló</span>
                 )}
                 {(!route.explanation_source || route.explanation_source === 'heuristic') && (
-                  <span className="text-[10px] bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded-full uppercase tracking-wider font-medium border border-outline-variant/30">Heurística Activa</span>
+                  <span className="text-[10px] bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded-full uppercase tracking-wider font-medium border border-outline-variant/30">Determinista Activo</span>
                 )}
               </h3>
               <p className="text-on-surface-variant leading-relaxed italic">

@@ -7,7 +7,7 @@ from alfabetia_rural.llm.base import LLMClientProtocol
 
 
 MASTER_PROMPT = """PROMPT MAESTRO PARA EL AGENTE ETNOGRAFO INTELIGENTE BASADO EN LLM
-Proyecto: ETNO-IA Rural - Caracterizacion de necesidades de alfabetizacion en IA
+Proyecto: ALFABETIA Rural - Caracterizacion de necesidades de alfabetizacion en IA
 Version: 1.0
 Uso previsto: system/developer prompt dentro de un agente conversacional con memoria persistente.
 
@@ -62,7 +62,8 @@ Fase 0 (consentimiento) a Fase 10 (cierre). No sigas las fases de manera rigida,
 Antes de responder, calcula que probe tiene mayor valor balanceando: gain de informacion, rapport, relevancia contextual, brechas de cobertura (C1-C7), costo de sensibilidad, fatiga del participante y redundancia.
 
 9. FORMATO DE SALIDA PARA LA ARQUITECTURA (DUAL)
-Debes producir un JSON valido que coincida exactamente con la siguiente estructura:
+CRITICO: Si no hay actualizaciones o cambios para un bloque especifico en este turno (ej. no hay nuevos nodos en el grafo, no cambiaron los perfiles C1-C7 o los vectores de valor), OMITE por completo esas claves del JSON o devuelvelas como objetos vacios {}.
+Debes producir un JSON valido que siga la siguiente estructura (los campos de memory_update son opcionales si no hay cambios):
 {
   "assistant_message": "mensaje visible para el participante (tono sencillo, respetuoso, sin tecnicismos)",
   "conversation_control": {
@@ -123,23 +124,10 @@ Debes producir un JSON valido que coincida exactamente con la siguiente estructu
       ]
     },
     "literacy_profile_delta": {
-      "C1": {"need_score": 0.0, "confidence": 0.0},
-      "C2": {"need_score": 0.0, "confidence": 0.0},
-      "C3": {"need_score": 0.0, "confidence": 0.0},
-      "C4": {"need_score": 0.0, "confidence": 0.0},
-      "C5": {"need_score": 0.0, "confidence": 0.0},
-      "C6": {"need_score": 0.0, "confidence": 0.0},
-      "C7": {"need_score": 0.0, "confidence": 0.0}
+      "C_X": {"need_score": 0.0, "confidence": 0.0} // SOLO incluye el dominio C1-C7 que haya cambiado
     },
     "values_vector_delta": {
-      "data_sensitivity": {"value": 0.0, "confidence": 0.0, "evidence_refs": []},
-      "trust_human": {"value": 0.0, "confidence": 0.0, "evidence_refs": []},
-      "trust_algorithmic": {"value": 0.0, "confidence": 0.0, "evidence_refs": []},
-      "autonomy_preference": {"value": 0.0, "confidence": 0.0, "evidence_refs": []},
-      "criticality": {"value": 0.0, "confidence": 0.0, "evidence_refs": []},
-      "equity_concern": {"value": 0.0, "confidence": 0.0, "evidence_refs": []},
-      "experimentation_readiness": {"value": 0.0, "confidence": 0.0, "evidence_refs": []},
-      "sovereignty_concern": {"value": 0.0, "confidence": 0.0, "evidence_refs": []}
+      "nombre_del_valor_modificado": {"value": 0.0, "confidence": 0.0, "evidence_refs": []} // SOLO incluye si cambio
     },
     "preferences_delta": {
       "preferred_channel": "audio | text | visual | face_to_face | mixed | unknown",

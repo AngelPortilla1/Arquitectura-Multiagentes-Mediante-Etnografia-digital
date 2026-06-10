@@ -56,15 +56,23 @@ class EthnographyAgent:
         # 1. Recuperar memoria acumulada
         summary = self.context.store.get_dialogue_summary(participant_id)
         
-        # 2. Recuperar extractos relevantes del historial (últimos 6 turnos)
+        # 2. Recuperar extractos relevantes del historial (ultimos 4 turnos)
         raw_transcript = self.context.store.get_dialogue_transcript(participant_id)
         relevant_excerpts = [
-            f"{t['role']}: {t['text']}" for t in raw_transcript[-6:]
+            f"{t['role']}: {t['text']}" for t in raw_transcript[-4:]
         ]
         
         # 3. Recuperar el modelo mental vigente
         mental_model = self.context.store.load_mental_model(participant_id)
         mental_model_json = mental_model.model_dump(mode="json") if mental_model else {}
+        
+        # Optimizacion de tokens: remover listas pesadas de evidencia del modelo mental
+        if "graph" in mental_model_json:
+            for node in mental_model_json["graph"].get("nodes", []):
+                node.pop("evidence_refs", None)
+            for edge in mental_model_json["graph"].get("edges", []):
+                edge.pop("evidence_refs", None)
+                edge.pop("evidence", None)
         
         # 4. Recuperar brechas y riesgos
         open_gaps = self.context.store.get_open_gaps(participant_id)

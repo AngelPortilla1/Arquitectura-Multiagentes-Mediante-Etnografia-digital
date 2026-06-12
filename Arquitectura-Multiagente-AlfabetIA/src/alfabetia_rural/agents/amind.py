@@ -258,6 +258,7 @@ class MentalModelAgent:
         edges = {edge.key(): edge for edge in prev.edges}
         contradictions = list(prev.contradiction_flags)
         
+        new_confidences = []
         nodes_add = graph_delta.get("nodes_add_or_update", [])
         for nd in nodes_add:
             node_id = nd.get("node_id") or nd.get("id")
@@ -266,6 +267,7 @@ class MentalModelAgent:
             label = nd.get("label") or node_id
             kind = nd.get("type") or nd.get("kind") or "concept"
             confidence = nd.get("confidence", 0.5)
+            new_confidences.append(clamp01(confidence))
             evidence_refs = nd.get("evidence_refs", [])
             
             if node_id in nodes:
@@ -295,6 +297,7 @@ class MentalModelAgent:
             evidence_refs = ed.get("evidence_refs", [])
             inferred = ed.get("inferred", True)
             uncertainty = ed.get("uncertainty", 0.5)
+            new_confidences.append(1.0 - clamp01(uncertainty))
             
             new_edge = GraphEdge(
                 source=src,
@@ -310,6 +313,23 @@ class MentalModelAgent:
             )
             self._merge_edge(edges, new_edge, contradictions)
 
+        new_conf = mean(new_confidences) if new_confidences else prev.confidence
+        updated_confidence = round(clamp01((prev.confidence + new_conf) / 2), 3)
+
+        # Actualizar uncertainty_sources dinámicamente
+        uncertainties = dict(prev.uncertainty_sources)
+        if contradictions:
+            uncertainties["contradiction"] = max(
+                uncertainties.get("contradiction", 0.0),
+                min(1.0, len(contradictions) * 0.15)
+            )
+        high_uncertainty_edges = [e for e in edges.values() if e.uncertainty >= 0.6]
+        if high_uncertainty_edges:
+            uncertainties["evidence_gap"] = max(
+                uncertainties.get("evidence_gap", 0.0),
+                round(mean(e.uncertainty for e in high_uncertainty_edges), 3)
+            )
+
         model = MentalModel(
             pid=pid,
             nodes=sorted(nodes.values(), key=lambda n: n.id),
@@ -318,9 +338,9 @@ class MentalModelAgent:
             literacy=prev.literacy,
             preferences=prev.preferences,
             evidence_refs=prev.evidence_refs,
-            uncertainty_sources=prev.uncertainty_sources,
+            uncertainty_sources=uncertainties,
             contradiction_flags=contradictions[-20:],
-            confidence=prev.confidence,
+            confidence=updated_confidence,
             revision=prev.revision + 1,
             previous_revision_hash=prev.revision_hash,
             consent_snapshot_hash=prev.consent_snapshot_hash,
@@ -351,6 +371,7 @@ class MentalModelAgent:
             )
         
         literacy = dict(prev.literacy)
+        new_confidences = []
         for domain, delta_info in literacy_profile_delta.items():
             if not isinstance(delta_info, dict):
                 continue
@@ -358,7 +379,21 @@ class MentalModelAgent:
             need_score = delta_info.get("need_score")
             if need_score is not None and (confidence > 0.0 or "confidence" not in delta_info):
                 literacy[domain] = clamp01(float(need_score))
+                if "confidence" in delta_info:
+                    new_confidences.append(clamp01(confidence))
         
+        new_conf = mean(new_confidences) if new_confidences else prev.confidence
+        updated_confidence = round(clamp01((prev.confidence + new_conf) / 2), 3)
+
+        # Propagar incertidumbre si hay deltas de baja confianza
+        uncertainties = dict(prev.uncertainty_sources)
+        low_conf_domains = [c for c in new_confidences if c < 0.5]
+        if low_conf_domains:
+            uncertainties["evidence_gap"] = max(
+                uncertainties.get("evidence_gap", 0.0),
+                round(1.0 - mean(low_conf_domains), 3)
+            )
+
         model = MentalModel(
             pid=pid,
             nodes=prev.nodes,
@@ -367,9 +402,9 @@ class MentalModelAgent:
             literacy=self._normalize_composition(literacy),
             preferences=prev.preferences,
             evidence_refs=prev.evidence_refs,
-            uncertainty_sources=prev.uncertainty_sources,
+            uncertainty_sources=uncertainties,
             contradiction_flags=prev.contradiction_flags,
-            confidence=prev.confidence,
+            confidence=updated_confidence,
             revision=prev.revision + 1,
             previous_revision_hash=prev.revision_hash,
             consent_snapshot_hash=prev.consent_snapshot_hash,
@@ -400,6 +435,7 @@ class MentalModelAgent:
             )
         
         values = dict(prev.values)
+        new_confidences = []
         for val_key, val_info in values_vector_delta.items():
             if not isinstance(val_info, dict):
                 continue
@@ -407,7 +443,21 @@ class MentalModelAgent:
             value = val_info.get("value")
             if value is not None and (confidence > 0.0 or "confidence" not in val_info):
                 values[val_key] = clamp01(float(value))
+                if "confidence" in val_info:
+                    new_confidences.append(clamp01(confidence))
         
+        new_conf = mean(new_confidences) if new_confidences else prev.confidence
+        updated_confidence = round(clamp01((prev.confidence + new_conf) / 2), 3)
+
+        # Propagar incertidumbre si hay deltas de baja confianza
+        uncertainties = dict(prev.uncertainty_sources)
+        low_conf_vals = [c for c in new_confidences if c < 0.5]
+        if low_conf_vals:
+            uncertainties["evidence_gap"] = max(
+                uncertainties.get("evidence_gap", 0.0),
+                round(1.0 - mean(low_conf_vals), 3)
+            )
+
         model = MentalModel(
             pid=pid,
             nodes=prev.nodes,
@@ -415,6 +465,67 @@ class MentalModelAgent:
             values=values,
             literacy=prev.literacy,
             preferences=prev.preferences,
+            evidence_refs=prev.evidence_refs,
+            uncertainty_sources=uncertainties,
+            contradiction_flags=prev.contradiction_flags,
+            confidence=updated_confidence,
+            revision=prev.revision + 1,
+            previous_revision_hash=prev.revision_hash,
+            consent_snapshot_hash=prev.consent_snapshot_hash,
+        )
+        self.context.store.save_mental_model(model)
+        self.context.store.append_audit(
+            AuditRecord(
+                agent="AMIND",
+                pid=pid,
+                action="update_values_vector",
+                memory_layer=MemoryLayer.graph,
+                payload=model.model_dump(mode="json"),
+            )
+        )
+        return model
+
+    def update_preferences(self, pid: str, preferences_delta: dict) -> MentalModel:
+        """Actualiza las preferencias de canal/mediación del participante desde el LLM."""
+        prev = self.context.store.load_mental_model(pid)
+        if not prev:
+            prev = MentalModel(
+                pid=pid,
+                nodes=self._base_nodes(),
+                edges=[],
+                values={},
+                literacy=self._base_literacy(),
+                confidence=0.45,
+                revision=1
+            )
+
+        preferences = dict(prev.preferences)
+
+        channel = preferences_delta.get("preferred_channel")
+        if channel and channel != "unknown":
+            preferences["prefers_audio"] = channel in ("audio", "mixed")
+
+        mediation = preferences_delta.get("preferred_mediation")
+        if mediation and mediation != "unknown":
+            preferences["prefers_facilitated"] = mediation in (
+                "facilitator", "community_group", "mixed"
+            )
+
+        pace = preferences_delta.get("preferred_pace")
+        if pace and pace != "unknown":
+            preferences["preferred_pace"] = pace
+
+        style = preferences_delta.get("language_style")
+        if style and style != "unknown":
+            preferences["language_style"] = style
+
+        model = MentalModel(
+            pid=pid,
+            nodes=prev.nodes,
+            edges=prev.edges,
+            values=prev.values,
+            literacy=prev.literacy,
+            preferences=preferences,
             evidence_refs=prev.evidence_refs,
             uncertainty_sources=prev.uncertainty_sources,
             contradiction_flags=prev.contradiction_flags,
@@ -428,7 +539,7 @@ class MentalModelAgent:
             AuditRecord(
                 agent="AMIND",
                 pid=pid,
-                action="update_values_vector",
+                action="update_preferences",
                 memory_layer=MemoryLayer.graph,
                 payload=model.model_dump(mode="json"),
             )

@@ -49,7 +49,7 @@ def choose_centroid(cluster: list[MentalModel]) -> str | None:
 
 def cluster_stability(cluster: list[MentalModel]) -> float:
     if len(cluster) <= 1:
-        return 0.5
+        return 1.0
     distances = [hybrid_distance(a, b) for idx, a in enumerate(cluster) for b in cluster[idx + 1 :]]
     return round(max(0.0, 1.0 - mean(distances)), 3)
 

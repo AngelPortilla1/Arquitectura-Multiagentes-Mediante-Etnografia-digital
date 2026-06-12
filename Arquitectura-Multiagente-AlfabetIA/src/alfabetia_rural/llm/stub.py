@@ -42,6 +42,17 @@ class StubLLMClient:
                         "audit_note": "Consentimiento rechazado."
                     }
                 }
+            # Generar variabilidad basada en el hash del mensaje para que cada participante obtenga valores distintos
+            import hashlib
+            msg_hash = int(hashlib.md5(text.encode("utf-8")).hexdigest(), 16)
+            # Derivar valores variables en rango [0.55, 0.95]
+            base_conf = 0.55 + (msg_hash % 40) / 100.0
+            need_c1 = round(0.15 + (msg_hash % 50) / 100.0, 2)
+            need_c2 = round(0.20 + ((msg_hash >> 8) % 45) / 100.0, 2)
+            edge_weight = round(0.40 + ((msg_hash >> 16) % 40) / 100.0, 2)
+            edge_uncertainty = round(0.20 + ((msg_hash >> 24) % 40) / 100.0, 2)
+            node_conf = round(base_conf, 2)
+
             return {
                 "assistant_message": f"Entiendo su comentario sobre '{text[:40]}...'. ¿Podría contarme más sobre cómo gestiona esto en su finca?",
                 "conversation_control": {
@@ -71,7 +82,7 @@ class StubLLMClient:
                             "fact": f"Expresa ideas relativas a {text[:40]}",
                             "source_turn": payload.get("turn_id", "t1"),
                             "evidence_kind": "direct",
-                            "confidence": 0.8,
+                            "confidence": round(base_conf, 2),
                             "uncertainty_reason": "declaración explícita"
                         }
                     ],
@@ -83,7 +94,7 @@ class StubLLMClient:
                                 "type": "concept",
                                 "description": "Inteligencia artificial",
                                 "evidence_refs": [f"turn:{payload.get('turn_id', 't1')}"],
-                                "confidence": 0.8
+                                "confidence": node_conf
                             }
                         ],
                         "edges_add_or_update": [
@@ -92,18 +103,18 @@ class StubLLMClient:
                                 "target": "ia",
                                 "relation": "uses",
                                 "polarity": 1,
-                                "weight": 0.6,
+                                "weight": edge_weight,
                                 "evidence": [text[:100]],
                                 "evidence_refs": [f"turn:{payload.get('turn_id', 't1')}"],
                                 "support_count": 1,
                                 "inferred": True,
-                                "uncertainty": 0.4
+                                "uncertainty": edge_uncertainty
                             }
                         ]
                     },
                     "literacy_profile_delta": {
-                        "C1": {"need_score": 0.3, "confidence": 0.8},
-                        "C2": {"need_score": 0.4, "confidence": 0.8}
+                        "C1": {"need_score": need_c1, "confidence": round(base_conf, 2)},
+                        "C2": {"need_score": need_c2, "confidence": round(base_conf, 2)}
                     },
                     "values_vector_delta": {},
                     "preferences_delta": {},

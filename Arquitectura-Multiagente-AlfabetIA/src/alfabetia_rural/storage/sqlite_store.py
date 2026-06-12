@@ -215,8 +215,8 @@ class SQLiteStore:
                 quote=t["text"],
                 kind=EvidenceKind.direct,
                 consent_scope=ConsentScope.semantic_processing,
-                confidence=1.0,
-                uncertainty=0.0
+                confidence=0.75,
+                uncertainty=0.25
             )
             ref2 = EvidenceRef(
                 source_event_id=t["turn_id"],
@@ -226,8 +226,8 @@ class SQLiteStore:
                 quote=t["text"],
                 kind=EvidenceKind.direct,
                 consent_scope=ConsentScope.semantic_processing,
-                confidence=1.0,
-                uncertainty=0.0
+                confidence=0.75,
+                uncertainty=0.25
             )
             dynamic_evidence.extend([ref1, ref2])
             

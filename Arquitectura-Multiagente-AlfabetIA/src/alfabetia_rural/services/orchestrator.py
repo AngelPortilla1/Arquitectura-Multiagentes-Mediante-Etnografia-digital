@@ -357,14 +357,32 @@ class Orchestrator:
             self.mental.update_literacy_profile(pid, literacy_delta)
             self.observability.report_end("AMIND")
 
-        # Brechas y banderas
+        preferences_delta = memory_update.get("preferences_delta", {})
+        if preferences_delta:
+            self.observability.report_start("AMIND", "Actualizando preferencias de canal")
+            self.mental.update_preferences(pid, preferences_delta)
+            self.observability.report_end("AMIND")
+
+        # Brechas y banderas — fusionar con existentes en vez de sobreescribir
         gaps_update = memory_update.get("open_gaps_update", [])
         if gaps_update:
-            self.context.store.update_open_gaps(pid, gaps_update)
+            existing_gaps = self.context.store.get_open_gaps(pid)
+            existing_descs = {g.get("gap", "") for g in existing_gaps}
+            merged_gaps = list(existing_gaps)
+            for new_gap in gaps_update:
+                if new_gap.get("gap", "") not in existing_descs:
+                    merged_gaps.append(new_gap)
+            self.context.store.update_open_gaps(pid, merged_gaps[-20:])
 
         risk_flags_update = memory_update.get("risk_flags", [])
         if risk_flags_update:
-            self.context.store.update_risk_flags(pid, risk_flags_update)
+            existing_flags = self.context.store.get_risk_flags(pid)
+            existing_descs = {f.get("description", "") for f in existing_flags}
+            merged_flags = list(existing_flags)
+            for new_flag in risk_flags_update:
+                if new_flag.get("description", "") not in existing_descs:
+                    merged_flags.append(new_flag)
+            self.context.store.update_risk_flags(pid, merged_flags[-20:])
             
             # Escalación si corresponde
             self.observability.report_start("ASUP", "Registrando alertas en la cola de revisión")

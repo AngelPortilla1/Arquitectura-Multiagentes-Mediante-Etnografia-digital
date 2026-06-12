@@ -29,5 +29,5 @@ def build_orchestrator(
     codebook = store.get_setting("codebook_seed") or load_yaml(DATA_DIR / "codebook_seed.yaml")
     l0 = store.get_setting("l0_curriculum") or load_yaml(DATA_DIR / "l0_curriculum.yaml")
     policies = store.get_setting("policies_seed") or load_yaml(DATA_DIR / "policies_seed.yaml")
-    llm = build_llm(settings, force_stub=settings.force_stub_llm if force_stub_llm is None else force_stub_llm)
+    llm = build_llm(settings, store=store, force_stub=settings.force_stub_llm if force_stub_llm is None else force_stub_llm)
     return Orchestrator(store=store, codebook=codebook, l0=l0, policies=policies, llm=llm, observability=obs)

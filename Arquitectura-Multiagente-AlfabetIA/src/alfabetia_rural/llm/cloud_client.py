@@ -159,11 +159,12 @@ Debes producir un JSON valido que siga la siguiente estructura (los campos de me
 class CloudLLMClient(LLMClientProtocol):
     provider_name = "cloud_api"
 
-    def __init__(self, base_url: str, api_key: str, model: str, timeout_s: float = 120.0):
+    def __init__(self, base_url: str, api_key: str, model: str, timeout_s: float = 120.0, store=None):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
         self.timeout_s = timeout_s
+        self.store = store
 
     def complete_json(self, task: str, payload: dict[str, Any]) -> dict[str, Any]:
         url = f"{self.base_url}/chat/completions"
@@ -208,6 +209,34 @@ class CloudLLMClient(LLMClientProtocol):
                     content = content[3:]
                 if content.endswith("```"):
                     content = content[:-3]
+                
+                # Registrar auditoría de costos (tokens)
+                if self.store and "usage" in resp_data:
+                    usage = resp_data["usage"]
+                    prompt_tokens = usage.get("prompt_tokens", 0)
+                    completion_tokens = usage.get("completion_tokens", 0)
+                    total_tokens = usage.get("total_tokens", 0)
+                    
+                    pid = payload.get("participant_id", payload.get("pid", "SYSTEM"))
+                    
+                    from alfabetia_rural.domain.models import AuditRecord
+                    from alfabetia_rural.domain.enums import MemoryLayer
+                    
+                    self.store.append_audit(
+                        AuditRecord(
+                            agent="LLM_CLIENT",
+                            pid=pid,
+                            action=f"api_call_{task}",
+                            memory_layer=MemoryLayer.audit,
+                            payload={
+                                "model": self.model,
+                                "prompt_tokens": prompt_tokens,
+                                "completion_tokens": completion_tokens,
+                                "total_tokens": total_tokens,
+                                "provider": self.provider_name
+                            }
+                        )
+                    )
                     
                 return json.loads(content.strip())
         except Exception as e:
@@ -218,18 +247,16 @@ class CloudLLMClient(LLMClientProtocol):
     def _build_prompt(self, task: str, payload: dict[str, Any]) -> str:
         if task == "ethnographic_chat":
             return (
-                "Inyecta las siguientes variables de contexto para el turno actual de conversación y responde en el formato JSON dual requerido:\n"
+                "Contexto del turno actual. Responde en el formato JSON dual requerido:\n"
                 f"participant_id: {payload.get('participant_id', '')}\n"
                 f"session_id: {payload.get('session_id', '')}\n"
                 f"turn_id: {payload.get('turn_id', '')}\n"
                 f"channel: {payload.get('channel', '')}\n"
-                f"consent_state: {json.dumps(payload.get('consent_state', {}))}\n"
-                f"participant_context: {json.dumps(payload.get('participant_context', {}))}\n"
                 f"conversation_memory_summary: {payload.get('conversation_memory_summary', '')}\n"
-                f"relevant_transcript_excerpts: {json.dumps(payload.get('relevant_transcript_excerpts', []))}\n"
-                f"current_mental_model: {json.dumps(payload.get('current_mental_model', {}))}\n"
-                f"open_gaps: {json.dumps(payload.get('open_gaps', []))}\n"
-                f"risk_flags: {json.dumps(payload.get('risk_flags', []))}\n"
+                f"relevant_transcript_excerpts: {json.dumps(payload.get('relevant_transcript_excerpts', []), ensure_ascii=False)}\n"
+                f"current_mental_model: {json.dumps(payload.get('current_mental_model', {}), ensure_ascii=False)}\n"
+                f"open_gaps: {json.dumps(payload.get('open_gaps', []), ensure_ascii=False)}\n"
+                f"risk_flags: {json.dumps(payload.get('risk_flags', []), ensure_ascii=False)}\n"
                 f"recent_user_message: {payload.get('recent_user_message', '')}\n"
             )
         if task == "probe":

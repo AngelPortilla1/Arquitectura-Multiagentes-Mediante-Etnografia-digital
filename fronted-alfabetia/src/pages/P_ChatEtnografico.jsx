@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ForceGraph2D from 'react-force-graph-2d';
 import { forceCollide } from 'd3-force-3d';
-import { getChatUrl, getChatHistoryUrl, getMentalModelUrl, getRouteUrl } from '../api/client';
+import { getChatUrl, getChatHistoryUrl, getMentalModelUrl, getRouteUrl, getRouteGenerateUrl } from '../api/client';
 import { useToast } from '../components/ToastContext';
 
 // ─── Paleta semántica (Material Design 3 Theme) ──────────────────────────────
@@ -107,11 +107,36 @@ export default function P_ChatEtnografico() {
     }
   }, [pid]);
 
+  // Eliminamos el `useEffect` que hacía un fetchRoute automático al cambiar de pestaña.
+  // La ruta ahora solo se consulta si explícitamente se pide, para evitar bucles.
   useEffect(() => {
-    if (tabIndex === 'ruta' && isSessionActive && pid) {
+    if (tabIndex === 'ruta' && isSessionActive && pid && !routeData) {
       fetchRoute();
     }
-  }, [tabIndex, isSessionActive, pid, fetchRoute]);
+  }, [tabIndex, isSessionActive, pid, routeData, fetchRoute]);
+
+  const handleGenerateRoute = async () => {
+    if (!pid) return;
+    setLoadingRoute(true);
+    try {
+      const response = await fetch(getRouteGenerateUrl(pid.trim()), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setRouteData(data);
+        showToast('Ruta curricular generada exitosamente.', 'success');
+      } else {
+        showToast('Error al generar la ruta curricular.', 'error');
+      }
+    } catch (err) {
+      console.error('Error generating route:', err);
+      showToast('Error de red al generar la ruta.', 'error');
+    } finally {
+      setLoadingRoute(false);
+    }
+  };
 
   // Datos cognitivos del participante (mental model, gaps, control, etc.)
   const [cognitiveData, setCognitiveData] = useState({
@@ -327,10 +352,8 @@ export default function P_ChatEtnografico() {
         setShouldContinue(resData.conversation_control.should_continue !== false);
       }
 
-      // Refrescar ruta si se está visualizando la pestaña de ruta
-      if (tabIndex === 'ruta') {
-        fetchRoute();
-      }
+      // Refrescar ruta si se está visualizando la pestaña de ruta ha sido REMOVIDO 
+      // para evitar re-generación recursiva en cada turno de chat.
 
     } catch (err) {
       showToast(err.message, 'error');
@@ -731,7 +754,18 @@ export default function P_ChatEtnografico() {
                   <div className="text-center py-12 bg-surface-container/30 border border-dashed border-outline-variant/30 rounded-2xl p-6">
                     <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-40 mb-2">route</span>
                     <p className="text-xs font-bold text-on-surface-variant">No hay ruta generada todavía.</p>
-                    <p className="text-[10px] text-on-surface-variant opacity-70 mt-1">Concluye más turnos en el chat o genera la ruta directamente al finalizar.</p>
+                    <p className="text-[10px] text-on-surface-variant opacity-70 mt-1 mb-4">Concluye más turnos en el chat y luego genera la ruta a partir del modelo mental actual.</p>
+                    <button
+                      onClick={handleGenerateRoute}
+                      disabled={loadingRoute || cognitiveData.nodes.length === 0}
+                      className="bg-primary hover:bg-primary/90 text-on-primary text-xs font-bold px-4 py-2 rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2 mx-auto shadow-sm"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">magic_button</span>
+                      Generar Ruta Curricular
+                    </button>
+                    {cognitiveData.nodes.length === 0 && (
+                      <p className="text-[9px] text-error mt-2">El modelo mental está vacío. Interactúa más en el chat.</p>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-6 animate-in fade-in duration-300">

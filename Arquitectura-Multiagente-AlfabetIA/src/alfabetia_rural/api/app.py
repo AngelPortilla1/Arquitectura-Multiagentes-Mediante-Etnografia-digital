@@ -143,30 +143,35 @@ def get_model(pid: str) -> dict:
 def get_route(pid: str) -> dict:
     route = store.latest_route(pid)
     if not route:
-        # Intentar generar la ruta al vuelo si existe un modelo mental del chat
-        model = store.load_mental_model(pid)
-        if not model:
-            raise HTTPException(status_code=404, detail="Ruta y modelo mental no encontrados")
-        
-        # 1. Evaluar riesgos y equidad (AFAIR)
-        fairness = orchestrator.fairness.evaluate(model)
-        
-        # 2. Proponer ruta (APLAN)
-        route = orchestrator.planning.propose_route(model, fairness=fairness)
-        
-        # 3. Generar justificación (AEXPL)
-        route = orchestrator.explanation.explain(model, route)
-        
-        # 4. Guardar ruta
-        store.save_route(route)
-        
-        # 5. Registrar revisión curricular en cola (ASUP)
-        orchestrator.supervisor.open_curricular_review(
-            pid=pid,
-            reason="ruta candidata generada dinámicamente a partir de chat etnográfico requiere revisión humana",
-            payload=route.model_dump(mode="json"),
-            role=ReviewRole.curriculum_team,
-        )
+        raise HTTPException(status_code=404, detail="Ruta no encontrada")
+    return route.model_dump(mode="json")
+
+@app.post("/participants/{pid}/route/generate")
+def generate_route(pid: str) -> dict:
+    # 1. Intentar generar la ruta explícitamente a partir del modelo mental del chat
+    model = store.load_mental_model(pid)
+    if not model:
+        raise HTTPException(status_code=404, detail="Modelo mental no encontrado para generar la ruta")
+    
+    # 2. Evaluar riesgos y equidad (AFAIR)
+    fairness = orchestrator.fairness.evaluate(model)
+    
+    # 3. Proponer ruta (APLAN)
+    route = orchestrator.planning.propose_route(model, fairness=fairness)
+    
+    # 4. Generar justificación (AEXPL)
+    route = orchestrator.explanation.explain(model, route)
+    
+    # 5. Guardar ruta
+    store.save_route(route)
+    
+    # 6. Registrar revisión curricular en cola (ASUP)
+    orchestrator.supervisor.open_curricular_review(
+        pid=pid,
+        reason="ruta candidata generada dinámicamente a partir de chat etnográfico requiere revisión humana",
+        payload=route.model_dump(mode="json"),
+        role=ReviewRole.curriculum_team,
+    )
     return route.model_dump(mode="json")
 
 

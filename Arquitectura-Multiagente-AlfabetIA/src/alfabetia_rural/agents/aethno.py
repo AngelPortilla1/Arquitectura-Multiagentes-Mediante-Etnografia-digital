@@ -66,13 +66,39 @@ class EthnographyAgent:
         mental_model = self.context.store.load_mental_model(participant_id)
         mental_model_json = mental_model.model_dump(mode="json") if mental_model else {}
         
-        # Optimizacion de tokens: remover listas pesadas de evidencia del modelo mental
-        if "graph" in mental_model_json:
-            for node in mental_model_json["graph"].get("nodes", []):
-                node.pop("evidence_refs", None)
-            for edge in mental_model_json["graph"].get("edges", []):
-                edge.pop("evidence_refs", None)
-                edge.pop("evidence", None)
+        # ── Optimización AGRESIVA de tokens ──────────────────────────────
+
+        # El método _hydrate_evidence_refs() inyecta 2 objetos EvidenceRef
+        # (con el texto completo del turno) por CADA turno de diálogo previo.
+        # En el turno 15, eso son ~30 objetos con texto duplicado enviados
+        # al LLM. DEBEMOS eliminarlos antes de serializar.
+        #
+        # Campos que se eliminan (no afectan la inferencia del LLM):
+        #   - evidence_refs (raíz):  duplica todo el historial de diálogo
+        #   - contradiction_flags:   metadatos internos de auditoría
+        #   - uncertainty_sources:   metadatos de pipeline
+        #   - revision_hash, previous_revision_hash, consent_snapshot_hash
+        #   - updated_at:            timestamp interno
+        
+        # 1. Eliminar campo raíz evidence_refs (el más pesado)
+        mental_model_json.pop("evidence_refs", None)
+        
+        # 2. Eliminar metadatos internos que no aportan a la inferencia
+        mental_model_json.pop("contradiction_flags", None)
+        mental_model_json.pop("uncertainty_sources", None)
+        mental_model_json.pop("revision_hash", None)
+        mental_model_json.pop("previous_revision_hash", None)
+        mental_model_json.pop("consent_snapshot_hash", None)
+        mental_model_json.pop("updated_at", None)
+        mental_model_json.pop("revision", None)
+        mental_model_json.pop("confidence", None)
+        
+        # 3. Limpiar evidence_refs de nodos y aristas (strings cortos pero innecesarios)
+        for node in (mental_model_json.get("nodes") or []):
+            node.pop("evidence_refs", None)
+        for edge in (mental_model_json.get("edges") or []):
+            edge.pop("evidence_refs", None)
+            edge.pop("evidence", None)
         
         # 4. Recuperar brechas y riesgos
         open_gaps = self.context.store.get_open_gaps(participant_id)
@@ -85,12 +111,11 @@ class EthnographyAgent:
             "turn_id": turn_id,
             "channel": channel,
             "consent_state": consent_state,
-            "participant_context": {"pid": participant_id},
             "conversation_memory_summary": summary,
             "relevant_transcript_excerpts": relevant_excerpts,
             "current_mental_model": mental_model_json,
-            "open_gaps": open_gaps,
-            "risk_flags": risk_flags,
+            "open_gaps": open_gaps[-5:],      # Solo las 5 brechas más recientes
+            "risk_flags": risk_flags[-3:],     # Solo las 3 alertas más recientes
             "recent_user_message": message,
         }
         

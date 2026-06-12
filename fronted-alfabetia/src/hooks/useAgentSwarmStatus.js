@@ -99,10 +99,10 @@ export function useAgentSwarmStatus() {
     // Fetch inicial
     fetchAgentsStatus();
 
-    // Setup polling cada 5 segundos
+    // Setup polling cada 15 segundos
     intervalRef.current = setInterval(() => {
       fetchAgentsStatus();
-    }, 5000);
+    }, 15000);
 
     // Cleanup
     return () => {

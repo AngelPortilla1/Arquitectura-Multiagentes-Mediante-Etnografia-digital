@@ -6,7 +6,7 @@ from alfabetia_rural.llm.ollama_client import OllamaLLMClient
 from alfabetia_rural.llm.stub import StubLLMClient
 
 
-def build_llm(settings: Settings, *, force_stub: bool = False) -> LLMClientProtocol:
+def build_llm(settings: Settings, store=None, *, force_stub: bool = False) -> LLMClientProtocol:
     if force_stub:
         return StubLLMClient()
     provider = settings.llm_provider.lower().strip()
@@ -26,6 +26,7 @@ def build_llm(settings: Settings, *, force_stub: bool = False) -> LLMClientProto
             base_url=settings.openai_base_url,
             api_key=settings.openai_api_key,
             model=settings.openai_model,
+            store=store,
         )
     if provider in {"langchain-ollama", "langchain_ollama"}:
         from alfabetia_rural.llm.langchain_ollama_adapter import LangChainOllamaClient

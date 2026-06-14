@@ -71,3 +71,6 @@ frontend/out-tsc/
 frontend/.npm/
 frontend/.vite/
 frontend/.eslintcache
+
+*chat_thick_results.json
+*event_thick_results.json

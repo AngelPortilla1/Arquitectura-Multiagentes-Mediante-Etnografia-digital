@@ -15,6 +15,7 @@ export const API_MODES = {
   OPENAI: 'OpenAI',
   OLLAMA: 'Ollama',
   OPENROUTER: 'OpenRouter',
+  DEEPSEEK: 'DeepSeek',
   REMOTE: 'LLM Remoto',
   UNKNOWN: 'Desconocido'
 };
@@ -28,6 +29,7 @@ function determineProvider(rawProvider = '', rawModel = '') {
 
   const rules = [
     { match: () => provider.includes('stub') || model === 'stub', mode: API_MODES.STUBS },
+    { match: () => provider.includes('deepseek') || model.includes('deepseek'), mode: API_MODES.DEEPSEEK },
     { match: () => model.includes('gemini'), mode: API_MODES.GEMINI },
     { match: () => model.includes('grok'), mode: API_MODES.GROK },
     { match: () => ['llama', 'mixtral', 'gemma', 'groq'].some(k => model.includes(k)), mode: API_MODES.GROQ },

@@ -124,14 +124,29 @@ AlfabetIA run-api --host 127.0.0.1 --port 8000
 ```
 
 ### Endpoints principales de la API:
-- `POST /events` - Ingestar relato con consentimiento granular.
-- `GET /participants/{pid}/mental-model` - Obtener el modelo mental actual del participante.
-- `GET /participants/{pid}/route` - Obtener la última propuesta de ruta de aprendizaje.
-- `POST /participants/{pid}/revoke` - Revocación de consentimiento (parcial o total).
-- `GET /reviews` - Listar revisiones pedagógicas pendientes en `M_curr`.
-- `POST /reviews/{review_id}/approve` - Aprobación humana de una ruta pedagógica.
-- `GET /audit` - Ver bitácora de auditoría hash-chain inmutable.
-- `GET /deltas` - Consultar deltas pendientes para sincronización offline.
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| `GET` | `/health` | Estado del sistema y proveedor LLM activo |
+| `GET` | `/agents/status` | Estado de observabilidad de los 10 agentes |
+| `GET` | `/dashboard/summary` | Métricas consolidadas del sistema |
+| `POST` | `/events` | Ingestar relato con consentimiento granular |
+| `POST` | `/participants/{pid}/chat` | Turno de chat etnográfico |
+| `GET` | `/participants/{pid}/chat/history` | Historial de conversación |
+| `GET` | `/participants` | Listar participantes con modelo mental activo |
+| `GET` | `/participants/{pid}/mental-model` | Modelo mental actual del participante |
+| `GET` | `/participants/{pid}/route` | Ruta de aprendizaje propuesta |
+| `POST` | `/participants/{pid}/route/generate` | Generar propuesta de ruta pedagógica evaluando riesgos |
+| `POST` | `/participants/{pid}/revoke` | Revocación de consentimiento (parcial o total) |
+| `GET` | `/participants/consents` | Listar todos los consentimientos |
+| `GET` | `/segments` | Segmentos comunitarios calculados |
+| `POST` | `/segments/recalculate` | Recalcular agrupamiento comunitario |
+| `GET` | `/reviews` | Cola de revisiones pedagógicas pendientes |
+| `POST` | `/reviews/{review_id}/approve` | Aprobar revisión humana |
+| `POST` | `/reviews/{review_id}/reject` | Rechazar revisión humana |
+| `GET` | `/audit` | Bitácora hash-chain inmutable |
+| `GET` | `/deltas` | Deltas pendientes para sincronización offline |
+| `POST` | `/demo/cold-start` | Ejecutar demostración de arranque en frío |
 
 ---
 

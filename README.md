@@ -217,6 +217,7 @@ alfabetia gen-key
 | `GET` | `/participants` | Listar participantes con modelo mental activo |
 | `GET` | `/participants/{pid}/mental-model` | Modelo mental actual del participante |
 | `GET` | `/participants/{pid}/route` | Ruta de aprendizaje propuesta |
+| `POST` | `/participants/{pid}/route/generate` | Generar propuesta de ruta pedagógica evaluando riesgos |
 | `POST` | `/participants/{pid}/revoke` | Revocación de consentimiento (parcial o total) |
 | `GET` | `/participants/consents` | Listar todos los consentimientos |
 | `GET` | `/segments` | Segmentos comunitarios calculados |

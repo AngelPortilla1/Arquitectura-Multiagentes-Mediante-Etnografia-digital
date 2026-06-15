@@ -46,18 +46,23 @@ Cada agente reporta `report_start` y `report_end` con su estado (`IDLE`, `WORKIN
 |---|---|---|
 | GET | `/health` | Estado del servicio y proveedor LLM activo |
 | GET | `/agents/status` | Estado de todos los agentes en tiempo real |
+| GET | `/dashboard/summary` | Resumen de métricas para el dashboard principal |
 | POST | `/events` | Ingestar un evento (`EventEnvelope`) para procesar |
+| POST | `/participants/{pid}/chat` | Turno de chat etnográfico |
+| GET | `/participants/{pid}/chat/history` | Historial de conversación del participante |
+| GET | `/participants` | Listar participantes con modelo mental activo |
 | GET | `/participants/{pid}/mental-model` | Modelo mental de un participante |
 | GET | `/participants/{pid}/route` | Última ruta propuesta para un participante |
+| POST | `/participants/{pid}/route/generate` | Generar propuesta de ruta pedagógica a partir del modelo mental |
+| POST | `/participants/{pid}/revoke` | Revocar consentimiento (total o por alcance) |
+| GET | `/participants/consents` | Listar consentimientos de todos los participantes |
 | GET | `/segments` | Listar segmentos generados |
+| POST | `/segments/recalculate` | Recalcular agrupamiento comunitario |
 | GET | `/reviews` | Listar revisiones pendientes (filtrable por estado) |
 | POST | `/reviews/{id}/approve` | Aprobar una revisión humana |
 | POST | `/reviews/{id}/reject` | Rechazar una revisión humana |
-| POST | `/participants/{pid}/revoke` | Revocar consentimiento (total o por alcance) |
-| GET | `/participants/consents` | Listar consentimientos de todos los participantes |
 | GET | `/audit` | Listar registros de auditoría |
 | GET | `/deltas` | Listar deltas offline pendientes |
-| GET | `/dashboard/summary` | Resumen de métricas para el dashboard principal |
 | POST | `/demo/cold-start` | Ejecutar cold-start sintético (admite `?use_stub=true`) |
 
 CORS está habilitado para `http://localhost:5173` y `http://127.0.0.1:5173` (frontend Angular/Vite).

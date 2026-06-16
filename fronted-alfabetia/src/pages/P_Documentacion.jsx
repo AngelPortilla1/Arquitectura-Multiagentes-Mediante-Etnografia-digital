@@ -75,6 +75,19 @@ export default function P_Documentacion() {
                 </div>
               </div>
 
+              {/* Etnografía Aumentada por IA */}
+              <div className="flex gap-4 p-4 rounded-2xl bg-tertiary-container/20 border border-tertiary-container/40">
+                <div className="shrink-0 w-10 h-10 rounded-xl bg-white/60 border border-tertiary-container/40 flex items-center justify-center">
+                  <span className="material-symbols-outlined font-black text-on-tertiary-container">forum</span>
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-on-tertiary-container">Etnografía Aumentada por IA (AETHNO-LLM)</h3>
+                  <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                    Agente conversacional LLM especializado que aplica técnicas de entrevista etnográfica. Utiliza memoria persistente para caracterizar progresivamente las necesidades de alfabetización sin emitir juicios ni persuadir, operando siempre bajo controles estrictos y revisión humana (<em>human-in-the-loop</em>).
+                  </p>
+                </div>
+              </div>
+
               {/* Apoyo Pedagógico */}
               <div className="flex gap-4 p-4 rounded-2xl bg-tertiary-fixed/20 border border-tertiary-fixed-dim/40">
                 <div className="shrink-0 w-10 h-10 rounded-xl bg-white/60 border border-tertiary-fixed-dim/40 flex items-center justify-center">

@@ -55,9 +55,9 @@ export default function P_Documentacion() {
                   <span className="material-symbols-outlined font-black text-on-primary-fixed-variant">input</span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-on-primary-fixed-variant">Adquisición (AING, AETHNO, ACODE)</h3>
+                  <h3 className="font-bold text-sm text-on-primary-fixed-variant">Adquisición Territorial (AING)</h3>
                   <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                    Capturan y normalizan relatos (texto/audio), extraen dialectos locales y aplican codificación cualitativa heurística y asistida por LLM en la capa de memoria <strong>M_raw</strong> y <strong>M_sem</strong>.
+                    Captura y normaliza relatos (texto/audio), y extrae dialectos locales en la capa de memoria <strong>M_raw</strong>.
                   </p>
                 </div>
               </div>
@@ -68,9 +68,9 @@ export default function P_Documentacion() {
                   <span className="material-symbols-outlined font-black text-on-secondary-fixed-variant">psychology</span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-on-secondary-fixed-variant">Interpretación Cognitiva (AMIND)</h3>
+                  <h3 className="font-bold text-sm text-on-secondary-fixed-variant">Interpretación Netnográfica (AETHNO, ACODE, AMIND)</h3>
                   <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                    Reconstruye el modelo mental en la capa <strong>M_graph</strong> como un grafo formal $M_i = (G_i, v_i, \ell_i, q_i)$ de conceptos, relaciones causales, valores y perfiles de alfabetización digital.
+                    Aplican codificación cualitativa asistida en <strong>M_sem</strong> y reconstruyen el modelo mental en <strong>M_graph</strong> como un grafo formal $M_i = (G_i, v_i, \ell_i, q_i)$ de conceptos, relaciones causales, valores y perfiles de alfabetización digital.
                   </p>
                 </div>
               </div>

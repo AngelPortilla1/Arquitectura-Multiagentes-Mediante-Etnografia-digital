@@ -181,7 +181,7 @@ const MentalModelsAnalysis = () => {
                 <TupleParam
                   symbol="ℓᵢ"
                   name="Perfil de Alfabetización Digital"
-                  desc="Nivel de competencia tecnológica inferido, usado para adaptar la ruta pedagógica y el estilo comunicativo."
+                  desc="Composición en dominios C1-C7, incluyendo la dimensión adaptativa de soberanía tecnológica rural."
                   color="tertiary"
                 />
                 <TupleParam
@@ -213,20 +213,22 @@ const MentalModelsAnalysis = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-4 relative">
               <PipelineStep step="1" icon="mic"          title="Captura de Relato"   desc="Narrativa oral o escrita del productor agrícola"   accent="bg-primary"   delay="0ms"   />
               <PipelineStep step="2" icon="memory"       title="Inferencia LLM"      desc="OllamaClient extrae Gᵢ, vᵢ y ℓᵢ del texto"       accent="bg-secondary" delay="100ms" />
-              <PipelineStep step="3" icon="hub"          title="Agrupamiento Híbrido" desc="Distancia Fisher-Rao + similitud de valores vᵢ"   accent="bg-[#4d6453]" delay="200ms" />
+              <PipelineStep step="3" icon="hub"          title="Agrupamiento Híbrido" desc="Distancia combinada dG, euclídea y Fisher-Rao"   accent="bg-[#4d6453]" delay="200ms" />
               <PipelineStep step="4" icon="front_hand"   title="Validación Humana"   desc="Docente revisa y aprueba el borrador del modelo"  accent="bg-tertiary" delay="300ms" />
             </div>
 
-            {/* Distancia Fisher-Rao callout */}
+            {/* Métrica Híbrida callout */}
             <div className="mt-8 flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-2xl bg-tertiary-fixed/30 border border-tertiary-fixed-dim/30">
               <div className="shrink-0 w-10 h-10 rounded-xl bg-tertiary-fixed/40 border border-tertiary-fixed-dim/30 flex items-center justify-center">
                 <span className="material-symbols-outlined text-on-tertiary-fixed-variant text-[20px]">calculate</span>
               </div>
               <div className="flex-1">
-                <p className="text-xs font-bold uppercase tracking-widest text-on-tertiary-fixed-variant mb-1">Métrica de Agrupamiento</p>
-                <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="font-mono text-sm font-bold text-on-surface">d(Mᵢ, Mⱼ) = d<sub>FR</sub>(Gᵢ, Gⱼ) + λ · ‖vᵢ − vⱼ‖</span>
-                  <span className="text-xs text-on-surface-variant italic">donde λ pondera la similitud cultural entre pares de modelos.</span>
+                <p className="text-xs font-bold uppercase tracking-widest text-on-tertiary-fixed-variant mb-1">Métrica de Agrupamiento Híbrida</p>
+                <div className="flex flex-col gap-1 mt-1">
+                  <span className="font-mono text-sm font-bold text-on-surface">d(Mᵢ, Mⱼ) = α · d<sub>G</sub>(Gᵢ, Gⱼ) + β · ‖vᵢ − vⱼ‖ + γ · d<sub>FR</sub>(ℓᵢ, ℓⱼ)</span>
+                  <span className="text-xs text-on-surface-variant italic">
+                    donde <strong>d<sub>G</sub></strong> mide similitud topológica, la norma euclídea compara valores, y <strong>d<sub>FR</sub></strong> (Fisher-Rao) compara perfiles de alfabetización.
+                  </span>
                 </div>
               </div>
             </div>

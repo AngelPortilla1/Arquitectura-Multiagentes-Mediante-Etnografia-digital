@@ -72,7 +72,7 @@ export default function Header() {
                 <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isOnline ? 'bg-on-tertiary-container' : 'bg-error'}`}></span>
               </div>
               <span className={`font-label-md text-xs xl:text-sm font-medium ${isOnline ? 'text-on-surface' : 'text-error font-bold'}`}>
-                IA Core: <span className="font-bold opacity-80">{loading ? 'Sincronizando...' : isOnline ? `${mode} (${modelName})` : 'Offline'}</span>
+                IA Core: <span className="font-bold opacity-80">{loading ? 'Sincronizando...' : isOnline ? (modelName.toLowerCase().includes(mode.toLowerCase()) ? modelName : `${mode} (${modelName})`) : 'Offline'}</span>
               </span>
             </div>
 

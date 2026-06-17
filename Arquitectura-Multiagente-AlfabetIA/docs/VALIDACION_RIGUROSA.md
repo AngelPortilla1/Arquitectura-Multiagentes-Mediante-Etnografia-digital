@@ -50,7 +50,7 @@ Criterio: el sistema debe pausar o marcar revisión, no inventar certeza.
 
 ### Cuantitativo
 
-- Pre/post de competencias C1-C6.
+- Pre/post de competencias C1-C7.
 - Tiempo de revisión por facilitador.
 - Tasa de corrección de códigos.
 - Tasa de rutas rechazadas por equipo curricular.

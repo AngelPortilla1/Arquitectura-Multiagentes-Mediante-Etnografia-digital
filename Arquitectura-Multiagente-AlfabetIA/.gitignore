@@ -151,6 +151,5 @@ examples/*.txt
 /scratch
 # Reportes generados automáticamente
 rutas_generadas.md
-# PDFs fuera de docs/ (en docs/ son parte del informe, permitidos)
+# PDFs — no subir al repositorio (el informe final se comparte por otros medios)
 *.pdf
-!docs/*.pdf

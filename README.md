@@ -1,6 +1,6 @@
 # AlfabetIA Rural — Prototipo de Arquitectura Multiagente para Alfabetización Digital Rural
 
-> **Trabajo de Grado** · Ingeniería de Sistemas · Versión 4 — Arquitectura Prototipo  
+> **Trabajo de Grado** · Ingeniería de Sistemas · Versión 4 Final— Arquitectura Prototipo  
 > Autor: Angel Fuhrer · Universidad · 2026
 
 ---

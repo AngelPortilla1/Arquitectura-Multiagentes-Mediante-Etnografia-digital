@@ -56,8 +56,14 @@ credentials/
 # =========================
 # Database
 # =========================
-*.db
-*.sqlite3
+# Excluir DBs genéricas dentro del código fuente
+src/**/*.db
+src/**/*.sqlite3
+# Archivos WAL de SQLite (temporales, nunca versionar)
+*.db-shm
+*.db-wal
+# Permitir explícitamente la base de datos de runtime (datos de investigación)
+!runtime/*.db
 
 # =========================
 # Testing
@@ -136,7 +142,15 @@ node_modules/
 *.tfstate
 *.tfstate.*
 
-/examples
+# Artefactos de ejecución dentro de examples (mantener README.md)
+examples/*.json
+examples/*.csv
+examples/*.txt
+# Carpetas de desarrollo temporal
 /Scripts_test
-*.pdf
 /scratch
+# Reportes generados automáticamente
+rutas_generadas.md
+# PDFs fuera de docs/ (en docs/ son parte del informe, permitidos)
+*.pdf
+!docs/*.pdf

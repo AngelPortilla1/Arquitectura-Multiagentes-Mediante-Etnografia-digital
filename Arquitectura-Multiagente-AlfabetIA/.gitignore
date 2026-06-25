@@ -62,8 +62,9 @@ src/**/*.sqlite3
 # Archivos WAL de SQLite (temporales, nunca versionar)
 *.db-shm
 *.db-wal
-# Permitir explícitamente la base de datos de runtime (datos de investigación)
-!runtime/*.db
+# La base de datos de runtime (169 MB) supera el límite de GitHub (100 MB)
+# Se conserva localmente pero NO se versiona
+runtime/
 
 # =========================
 # Testing

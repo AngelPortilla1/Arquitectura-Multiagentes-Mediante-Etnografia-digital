@@ -1,0 +1,136 @@
+# ============================================================
+# Docker Compose – AlfabetIA Rural (VPS deploy)
+# ============================================================
+# Servicios:
+#   - backend  : FastAPI + SQLite (Puerto interno 8000)
+#   - frontend : React/Vite + Nginx (Puerto interno 80)
+#   - proxy    : Nginx reverse proxy con SSL (Puerto 80/443)
+#
+# Uso:
+#   cp .env.production .env.production.local   # editar valores reales
+#   docker compose --env-file .env.production.local up -d --build
+# ============================================================
+
+services:
+  # ----------------------------------------------------------
+  # BACKEND – FastAPI AlfabetIA Rural
+  # ----------------------------------------------------------
+  backend:
+    build:
+      context: ./Arquitectura-Multiagente-AlfabetIA
+      dockerfile: Dockerfile
+    image: alfabetia-backend:0.3.0
+    container_name: alfabetia_backend
+    restart: unless-stopped
+    environment:
+      # Base de datos (ruta interna del contenedor)
+      alfabetia_DB_PATH: /app/runtime/alfabetia_rural.db
+      # Proveedor LLM
+      alfabetia_LLM_PROVIDER: ${ALFABETIA_LLM_PROVIDER:-openai}
+      # DeepSeek / OpenAI compatible
+      alfabetia_OPENAI_API_KEY: ${ALFABETIA_OPENAI_API_KEY}
+      alfabetia_OPENAI_BASE_URL: ${ALFABETIA_OPENAI_BASE_URL:-https://api.deepseek.com/v1}
+      alfabetia_OPENAI_MODEL: ${ALFABETIA_OPENAI_MODEL:-deepseek-chat}
+      # Seguridad
+      alfabetia_FERNET_KEY: ${ALFABETIA_FERNET_KEY}
+      alfabetia_AUDIT_SECRET: ${ALFABETIA_AUDIT_SECRET}
+      # CORS: origen del frontend (ej: https://tu-dominio.com)
+      alfabetia_CORS_ORIGIN: ${ALFABETIA_CORS_ORIGIN:-}
+      # Opcional: forzar stub LLM en staging
+      # alfabetia_FORCE_STUB_LLM: "0"
+    volumes:
+      # Volumen persistente para la base de datos SQLite
+      - alfabetia_db:/app/runtime
+    networks:
+      - internal
+    # El backend NO expone puerto al host directamente
+    # (el proxy lo hace)
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ----------------------------------------------------------
+  # FRONTEND – React + Nginx
+  # ----------------------------------------------------------
+  frontend:
+    build:
+      context: ./fronted-alfabetia
+      dockerfile: Dockerfile
+      args:
+        # URL pública del backend (accesible desde el navegador del usuario)
+        # En producción será https://tu-dominio.com/api
+        VITE_API_URL: ${VITE_API_URL:-http://localhost/api}
+    image: alfabetia-frontend:0.3.0
+    container_name: alfabetia_frontend
+    restart: unless-stopped
+    networks:
+      - internal
+    expose:
+      - "80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # ----------------------------------------------------------
+  # PROXY REVERSO – Nginx (acceso público)
+  # ----------------------------------------------------------
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: alfabetia_proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx-proxy/conf.d:/etc/nginx/conf.d:ro
+      # Certificados SSL (Let's Encrypt via Certbot)
+      - certbot_certs:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+    networks:
+      - internal
+    depends_on:
+      - backend
+      - frontend
+
+  # ----------------------------------------------------------
+  # CERTBOT – Renovación automática SSL
+  # (solo necesario si usas HTTPS con Let's Encrypt)
+  # ----------------------------------------------------------
+  certbot:
+    image: certbot/certbot:latest
+    container_name: alfabetia_certbot
+    volumes:
+      - certbot_certs:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    # Renovación automática cada 12h
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done'"
+    profiles:
+      - ssl  # solo se activa con: docker compose --profile ssl up
+
+# ----------------------------------------------------------
+# VOLÚMENES
+# ----------------------------------------------------------
+volumes:
+  # Volumen nombrado para la base de datos SQLite
+  # Los datos persisten aunque el contenedor se recree
+  alfabetia_db:
+    driver: local
+
+  # Volúmenes para SSL (Let's Encrypt)
+  certbot_certs:
+    driver: local
+  certbot_www:
+    driver: local
+
+# ----------------------------------------------------------
+# REDES
+# ----------------------------------------------------------
+networks:
+  internal:
+    driver: bridge

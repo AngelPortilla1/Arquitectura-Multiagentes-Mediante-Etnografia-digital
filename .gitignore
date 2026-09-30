@@ -74,3 +74,13 @@ frontend/.eslintcache
 
 *chat_thick_results.json
 *event_thick_results.json
+
+# ------------------------------------------------------------------------------
+# 5. DESPLIEGUE VPS
+# ------------------------------------------------------------------------------
+# Archivo de entorno de producción con credenciales reales (nunca commitear)
+.env.production.local
+
+# Backups de la base de datos SQLite
+backups/
+*.db.bak

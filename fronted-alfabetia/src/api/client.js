@@ -1,4 +1,7 @@
-const BASE_URL = 'http://127.0.0.1:8000';
+// En desarrollo: usa http://127.0.0.1:8000 (valor por defecto)
+// En producción VPS: se inyecta VITE_API_URL en tiempo de build
+//   Ej: VITE_API_URL=https://tu-dominio.com/api
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000';
 
 export const API_ENDPOINTS = {
   HEALTH: `${BASE_URL}/health`,

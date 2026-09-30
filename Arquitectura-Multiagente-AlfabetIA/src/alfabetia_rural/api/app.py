@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import Any, Dict
 
 from fastapi import FastAPI, HTTPException, Request
@@ -22,10 +23,18 @@ app = FastAPI(
     swagger_ui_parameters={"syntaxHighlight": False}
 )
 
+# Orígenes permitidos para CORS.
+# En desarrollo: localhost:5173
+# En VPS: se agrega el dominio de producción vía variable de entorno
+# alfabetia_CORS_ORIGIN=https://tu-dominio.com
+_extra_origin = os.getenv("alfabetia_CORS_ORIGIN", "")
 origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+if _extra_origin:
+    origins.append(_extra_origin)
+
 
 app.add_middleware(
     CORSMiddleware,

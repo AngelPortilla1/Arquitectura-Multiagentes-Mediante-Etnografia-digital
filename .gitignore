@@ -90,3 +90,5 @@ frontend/.eslintcache
 # Backups de la base de datos SQLite
 backups/
 *.db.bak
+
+Backups/

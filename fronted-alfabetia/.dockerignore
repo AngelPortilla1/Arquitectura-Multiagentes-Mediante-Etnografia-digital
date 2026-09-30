@@ -1,0 +1,28 @@
+# Frontend – .dockerignore
+# Excluye archivos innecesarios del contexto de build de Docker
+
+# Dependencias (se reinstalan en el contenedor)
+node_modules/
+
+# Build previo
+dist/
+
+# Variables de entorno locales
+.env
+.env.local
+.env.*.local
+
+# Git
+.git/
+.gitignore
+
+# Editor
+.vscode/
+.idea/
+
+# Docs
+README.md
+
+# Cache de herramientas
+.eslintcache
+.vite/

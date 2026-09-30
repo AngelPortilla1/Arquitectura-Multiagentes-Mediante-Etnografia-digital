@@ -1,0 +1,42 @@
+# Backend – .dockerignore
+# Excluye archivos innecesarios del contexto de build de Docker
+
+# Entornos virtuales Python
+.venv/
+venv/
+env/
+ENV/
+
+# Caches Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Base de datos local (se usa el volumen Docker en producción)
+runtime/
+*.db
+*.db-shm
+*.db-wal
+
+# Variables de entorno locales
+.env
+.env.local
+.env.*.local
+
+# Git
+.git/
+.gitignore
+
+# Docs y ejemplos (no necesarios en el contenedor)
+docs/
+examples/
+tests/
+README.md
+
+# Editor
+.vscode/
+.idea/

@@ -56,6 +56,12 @@ backend/*.sqlite3
 backend/*.db
 backend/.chroma/
 
+# Directorio de base de datos SQLite en tiempo de ejecución
+runtime/
+**/runtime/*.db
+**/runtime/*.db-shm
+**/runtime/*.db-wal
+
 # ------------------------------------------------------------------------------
 # 4. COMPONENTE FRONTEND (Vite / Node.js)
 # ------------------------------------------------------------------------------

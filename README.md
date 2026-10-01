@@ -5,6 +5,25 @@
 
 ---
 
+## 🚦 Estado de Agentes — v4 Prototipo
+
+| Agente | Responsabilidad | Módulo | Estado |
+|--------|----------------|--------|--------|
+| **AGOV** | Gobernanza y consentimiento granular | `agente_gobernanza.py` | ✅ Implementado |
+| **AING** | Ingesta y anonimización de relatos | `agente_ingesta.py` | ✅ Implementado |
+| **AETHNO** | Análisis etnográfico cualitativo | `agente_etnografico.py` | ✅ Implementado |
+| **ACODE** | Codificación temática y categorización | `agente_codificacion.py` | ✅ Implementado |
+| **AMIND** | Construcción de modelo mental por participante | `agente_modelo_mental.py` | ✅ Implementado |
+| **AFAIR** | Auditoría de equidad y sesgo | `agente_equidad.py` | 🔶 En revisión |
+| **APLAN** | Generación de rutas de aprendizaje | `agente_planificador.py` | ✅ Implementado |
+| **AEXPL** | Explicabilidad y trazabilidad de decisiones | `agente_explicabilidad.py` | 🔶 En revisión |
+| **ASUP** | Supervisión humana y aprobación de briefs | `agente_supervisor.py` | ✅ Implementado |
+| **ASYNC** | Sincronización offline ↔ nube | `agente_sincronizacion.py` | 🔲 Planificado |
+
+> Última actualización de estado: **2026-09-30**
+
+---
+
 ## 📌 Descripción General
 
 **AlfabetIA Rural** es un sistema de apoyo decisional *human-in-the-loop* que transforma narrativas orales y escritas de comunidades rurales en:

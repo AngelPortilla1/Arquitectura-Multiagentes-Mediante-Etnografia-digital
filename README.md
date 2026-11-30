@@ -39,6 +39,21 @@ El sistema está fundamentado en principios de **soberanía de datos**, **consen
 relato consentido → AGOV → AING → AETHNO → ACODE → AMIND → AFAIR → APLAN → AEXPL → ASUP/ASYNC
 ```
 
+### 🗺️ Diagrama de Arquitectura Agéntica (10 Agentes)
+
+![Arquitectura Multiagente (10 Agentes) — AlfabetIA Rural](docs/arquitectura_agentes_excalidraw.jpg)
+
+> Versión vectorial editable en Excalidraw: [`docs/arquitectura_agentes.excalidraw`](docs/arquitectura_agentes.excalidraw) (abrir en [excalidraw.com](https://excalidraw.com)).
+
+<details>
+<summary>Ver también: Diagrama de Arquitectura Completa del Sistema (Frontend, Proxy, Backend, SQLite y Agentes)</summary>
+
+![Arquitectura Multiagente — AlfabetIA Rural](docs/arquitectura_excalidraw.jpg)
+
+> Versión vectorial editable: [`docs/arquitectura.excalidraw`](docs/arquitectura.excalidraw)
+
+</details>
+
 ---
 
 ## 🗂️ Estructura del Repositorio

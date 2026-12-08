@@ -70,7 +70,6 @@ ProyectoAgentesEtnografia/
 │   │   ├── storage/      # SQLite + Fernet + auditoría hash-chain + revocaciones
 │   │   └── utils/        # Hashing, distancias híbridas de grafos
 │   ├── data/             # Datos semilla YAML (L0, C0, Pi0)
-│   ├── docs/             # Documentación técnica, roadmap, seguridad, validación
 │   ├── tests/            # Suite de pruebas (10 archivos de test)
 │   └── pyproject.toml    # Configuración del paquete Python (v0.3.0)
 │
@@ -82,6 +81,7 @@ ProyectoAgentesEtnografia/
 │   │   └── api/          # Cliente HTTP al backend
 │   └── package.json      # Dependencias Node.js
 │
+├── docs/                                 # Diagramas de arquitectura y documentación técnica
 ├── nginx-proxy/                          # Proxy reverso Nginx + SSL para producción
 ├── scripts/                              # Scripts de despliegue, SSL y backup
 ├── docker-compose.yml                    # Orquestación backend + frontend + proxy
@@ -338,20 +338,20 @@ pytest
 
 ## 📚 Documentación Técnica
 
-Toda la documentación detallada se encuentra en `Arquitectura-Multiagente-AlfabetIA/docs/`:
+Toda la documentación detallada se encuentra en [`docs/`](docs/):
 
 | Documento | Descripción |
 |-----------|-------------|
-| [`ARQUITECTURA.md`](Arquitectura-Multiagente-AlfabetIA/docs/ARQUITECTURA.md) | Diagrama y descripción de capas del sistema |
-| [`MODELO_MENTAL_Y_AGRUPAMIENTO.md`](Arquitectura-Multiagente-AlfabetIA/docs/MODELO_MENTAL_Y_AGRUPAMIENTO.md) | Formalización matemática del modelo mental y clustering |
-| [`CODEBOOK_Y_CURRICULUM.md`](Arquitectura-Multiagente-AlfabetIA/docs/CODEBOOK_Y_CURRICULUM.md) | Codebook semilla y estructura curricular base |
-| [`SEGURIDAD_GOBERNANZA.md`](Arquitectura-Multiagente-AlfabetIA/docs/SEGURIDAD_GOBERNANZA.md) | Consentimiento, revocación, cifrado y HMAC |
-| [`AUDITORIA_ARQUITECTONICA.md`](Arquitectura-Multiagente-AlfabetIA/docs/AUDITORIA_ARQUITECTONICA.md) | Diseño de la bitácora hash-chain |
-| [`VALIDACION_RIGUROSA.md`](Arquitectura-Multiagente-AlfabetIA/docs/VALIDACION_RIGUROSA.md) | Plan de validación empírica y piloto longitudinal |
-| [`ROADMAP_IMPLEMENTACION.md`](Arquitectura-Multiagente-AlfabetIA/docs/ROADMAP_IMPLEMENTACION.md) | Hoja de ruta y próximas iteraciones |
-| [`DECISIONES_TECNOLOGICAS.md`](Arquitectura-Multiagente-AlfabetIA/docs/DECISIONES_TECNOLOGICAS.md) | Justificación de decisiones de diseño |
-| [`OLLAMA_LOCAL.md`](Arquitectura-Multiagente-AlfabetIA/docs/OLLAMA_LOCAL.md) | Configuración detallada de Ollama |
-| [`casos_prueba_auditoria.md`](Arquitectura-Multiagente-AlfabetIA/docs/casos_prueba_auditoria.md) | Casos de prueba de auditoría documentados |
+| [`ARQUITECTURA.md`](docs/ARQUITECTURA.md) | Diagrama y descripción de capas del sistema |
+| [`MODELO_MENTAL_Y_AGRUPAMIENTO.md`](docs/MODELO_MENTAL_Y_AGRUPAMIENTO.md) | Formalización matemática del modelo mental y clustering |
+| [`CODEBOOK_Y_CURRICULUM.md`](docs/CODEBOOK_Y_CURRICULUM.md) | Codebook semilla y estructura curricular base |
+| [`SEGURIDAD_GOBERNANZA.md`](docs/SEGURIDAD_GOBERNANZA.md) | Consentimiento, revocación, cifrado y HMAC |
+| [`AUDITORIA_ARQUITECTONICA.md`](docs/AUDITORIA_ARQUITECTONICA.md) | Diseño de la bitácora hash-chain |
+| [`VALIDACION_RIGUROSA.md`](docs/VALIDACION_RIGUROSA.md) | Plan de validación empírica y piloto longitudinal |
+| [`ROADMAP_IMPLEMENTACION.md`](docs/ROADMAP_IMPLEMENTACION.md) | Hoja de ruta y próximas iteraciones |
+| [`DECISIONES_TECNOLOGICAS.md`](docs/DECISIONES_TECNOLOGICAS.md) | Justificación de decisiones de diseño |
+| [`OLLAMA_LOCAL.md`](docs/OLLAMA_LOCAL.md) | Configuración detallada de Ollama |
+| [`casos_prueba_auditoria.md`](docs/casos_prueba_auditoria.md) | Casos de prueba de auditoría documentados |
 
 ---
 

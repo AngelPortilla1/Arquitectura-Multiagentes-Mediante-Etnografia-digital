@@ -163,7 +163,7 @@ src/alfabetia_rural/
   utils/         # Hashing y cálculo de distancias híbridas de grafos
 
 data/            # L0, C0 y Pi0 semilla (YAMLs)
-docs/            # Auditoría, roadmap, validación, seguridad y configuración
+../docs/         # Documentación técnica, diagramas, seguridad y validación
 tests/           # Suite de pruebas unitarias y de integración
 ```
 

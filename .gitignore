@@ -32,29 +32,31 @@ credentials.json
 
 # Permitir explícitamente los archivos de ejemplo para guiar al equipo
 !.env.example
+!.env.production.example
 
 # ------------------------------------------------------------------------------
 # 3. COMPONENTE BACKEND (FastAPI / Python)
 # ------------------------------------------------------------------------------
 # Entornos virtuales
-backend/venv/
-backend/.venv/
-backend/env/
-backend/ENV/
+Arquitectura-Multiagente-AlfabetIA/venv/
+Arquitectura-Multiagente-AlfabetIA/.venv/
+Arquitectura-Multiagente-AlfabetIA/env/
+Arquitectura-Multiagente-AlfabetIA/ENV/
+**/.venv/
 
 # Caché y compilados de Python
 **/__pycache__/
 *.pyc
 *.pyo
 *.pyd
-backend/.pytest_cache/
-backend/.mypy_cache/
-backend/.ruff_cache/
+Arquitectura-Multiagente-AlfabetIA/.pytest_cache/
+Arquitectura-Multiagente-AlfabetIA/.mypy_cache/
+Arquitectura-Multiagente-AlfabetIA/.ruff_cache/
 
 # Bases de datos locales y almacenamiento de vectores (si aplica)
-backend/*.sqlite3
-backend/*.db
-backend/.chroma/
+Arquitectura-Multiagente-AlfabetIA/*.sqlite3
+Arquitectura-Multiagente-AlfabetIA/*.db
+Arquitectura-Multiagente-AlfabetIA/.chroma/
 
 # Directorio de base de datos SQLite en tiempo de ejecución
 runtime/
@@ -66,17 +68,17 @@ runtime/
 # 4. COMPONENTE FRONTEND (Vite / Node.js)
 # ------------------------------------------------------------------------------
 # Dependencias de Node
-frontend/node_modules/
+fronted-alfabetia/node_modules/
 **/node_modules/
 
 # Carpetas de producción creadas por Vite (Build)
-frontend/dist/
-frontend/out-tsc/
+fronted-alfabetia/dist/
+fronted-alfabetia/out-tsc/
 
 # Caché de empaquetadores y herramientas de Frontend
-frontend/.npm/
-frontend/.vite/
-frontend/.eslintcache
+fronted-alfabetia/.npm/
+fronted-alfabetia/.vite/
+fronted-alfabetia/.eslintcache
 
 *chat_thick_results.json
 *event_thick_results.json
@@ -85,6 +87,7 @@ frontend/.eslintcache
 # 5. DESPLIEGUE VPS
 # ------------------------------------------------------------------------------
 # Archivo de entorno de producción con credenciales reales (nunca commitear)
+.env.production
 .env.production.local
 
 # Backups de la base de datos SQLite

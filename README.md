@@ -9,16 +9,16 @@
 
 | Agente | Responsabilidad | Módulo | Estado |
 |--------|----------------|--------|--------|
-| **AGOV** | Gobernanza y consentimiento granular | `agente_gobernanza.py` | ✅ Implementado |
-| **AING** | Ingesta y anonimización de relatos | `agente_ingesta.py` | ✅ Implementado |
-| **AETHNO** | Análisis etnográfico cualitativo | `agente_etnografico.py` | ✅ Implementado |
-| **ACODE** | Codificación temática y categorización | `agente_codificacion.py` | ✅ Implementado |
-| **AMIND** | Construcción de modelo mental por participante | `agente_modelo_mental.py` | ✅ Implementado |
-| **AFAIR** | Auditoría de equidad y sesgo | `agente_equidad.py` | 🔶 En revisión |
-| **APLAN** | Generación de rutas de aprendizaje | `agente_planificador.py` | ✅ Implementado |
-| **AEXPL** | Explicabilidad y trazabilidad de decisiones | `agente_explicabilidad.py` | 🔶 En revisión |
-| **ASUP** | Supervisión humana y aprobación de briefs | `agente_supervisor.py` | ✅ Implementado |
-| **ASYNC** | Sincronización offline ↔ nube | `agente_sincronizacion.py` | 🔲 Planificado |
+| **AGOV** | Gobernanza y consentimiento granular | `agov.py` | ✅ Implementado |
+| **AING** | Ingesta y anonimización de relatos | `aing.py` | ✅ Implementado |
+| **AETHNO** | Análisis etnográfico cualitativo | `aethno.py` | ✅ Implementado |
+| **ACODE** | Codificación temática y categorización | `acode.py` | ✅ Implementado |
+| **AMIND** | Construcción de modelo mental por participante | `amind.py` | ✅ Implementado |
+| **AFAIR** | Auditoría de equidad y sesgo | `afair.py` | 🔶 En revisión |
+| **APLAN** | Generación de rutas de aprendizaje | `aplan.py` | ✅ Implementado |
+| **AEXPL** | Explicabilidad y trazabilidad de decisiones | `aexpl.py` | 🔶 En revisión |
+| **ASUP** | Supervisión humana y aprobación de briefs | `asup.py` | ✅ Implementado |
+| **ASYNC** | Sincronización offline ↔ nube | `async_sync.py` | 🔲 Planificado |
 
 > Última actualización de estado: **2026-09-30**
 
@@ -82,7 +82,11 @@ ProyectoAgentesEtnografia/
 │   │   └── api/          # Cliente HTTP al backend
 │   └── package.json      # Dependencias Node.js
 │
-└── runtime/                              # Base de datos SQLite activa
+├── nginx-proxy/                          # Proxy reverso Nginx + SSL para producción
+├── scripts/                              # Scripts de despliegue, SSL y backup
+├── docker-compose.yml                    # Orquestación backend + frontend + proxy
+├── .env.production.example               # Plantilla de variables para despliegue VPS
+└── runtime/                              # Base de datos SQLite activa (local)
     └── alfabetia_rural.db
 ```
 
@@ -215,6 +219,18 @@ npm run dev
 # → http://localhost:5173
 ```
 
+### 4. Despliegue en VPS con Docker Compose
+
+El proyecto incluye configuración lista para desplegarse en un **VPS Linux** (Ubuntu 22.04 / Debian 12) con Docker Compose, proxy reverso Nginx y certificados SSL (Let's Encrypt):
+
+```bash
+cp .env.production.example .env.production.local
+# Editar .env.production.local con tus credenciales, dominio y llaves
+docker compose --env-file .env.production.local up -d --build
+```
+
+Para actualizaciones y gestión en VPS también se incluyen `scripts/deploy.sh`, `scripts/init-ssl.sh` y `scripts/backup-db.sh`.
+
 ---
 
 ## 🔑 Configuración y Variables de Entorno
@@ -229,7 +245,7 @@ Las variables se configuran en `Arquitectura-Multiagente-AlfabetIA/.env`:
 | `alfabetia_FERNET_KEY` | Llave de cifrado local (opcional) | `<base64>` |
 | `alfabetia_AUDIT_SECRET` | Secreto para firmas HMAC | `<secreto>` |
 | `alfabetia_FORCE_STUB_LLM` | Forzar Stub para pruebas | `1` |
-| `VITE_API_BASE` | URL del backend (frontend) | `http://localhost:8000` |
+| `VITE_API_URL` | URL del backend (frontend) | `http://127.0.0.1:8000` |
 
 **Generar llave de cifrado:**
 ```bash
@@ -278,6 +294,7 @@ pytest
 |----------------|-----------|
 | `test_consent.py` | Consentimiento granular y revocación |
 | `test_ethnographic_chat.py` | Flujo de chat multi-turno |
+| `test_ethnographic_chat_routes.py` | Endpoints REST del chat etnográfico |
 | `test_grouping.py` | Algoritmo de agrupamiento comunitario |
 | `test_orchestrator.py` | Orquestador de agentes |
 | `test_planner.py` | Planificador pedagógico determinista |

@@ -114,7 +114,7 @@ AlfabetIA init-db
 AlfabetIA seed
 
 # Ejecutar demostración de arranque en frío
-AlfabetIA demo-cold-start --output examples/cold_start_output.json
+AlfabetIA demo-cold-start --output cold_start_output.json
 
 # Inspeccionar estado de la base de datos
 AlfabetIA inspect
@@ -165,7 +165,6 @@ src/alfabetia_rural/
 data/            # L0, C0 y Pi0 semilla (YAMLs)
 docs/            # Auditoría, roadmap, validación, seguridad y configuración
 tests/           # Suite de pruebas unitarias y de integración
-examples/        # Archivos de ejemplo generados (cold-start)
 ```
 
 ---

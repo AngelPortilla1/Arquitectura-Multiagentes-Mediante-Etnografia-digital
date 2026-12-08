@@ -63,9 +63,5 @@ ENV PYTHONDONTWRITEBYTECODE=1
 
 USER alfabetia
 
-# Comando de arranque
-CMD ["uvicorn", "alfabetia_rural.api.app:app", \
-     "--host", "0.0.0.0", \
-     "--port", "8000", \
-     "--workers", "1", \
-     "--no-access-log"]
+# Comando de arranque (respeta $PORT en PaaS gratuitos como Render, o 8000 por defecto)
+CMD ["sh", "-c", "uvicorn alfabetia_rural.api.app:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --no-access-log"]

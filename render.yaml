@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: alfabetia-rural-backend
+    runtime: docker
+    plan: free
+    rootDir: Arquitectura-Multiagente-AlfabetIA
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: alfabetia_DB_PATH
+        value: /app/runtime/alfabetia_rural.db
+      - key: alfabetia_LLM_PROVIDER
+        value: openai
+      - key: alfabetia_OPENAI_BASE_URL
+        value: https://api.deepseek.com/v1
+      - key: alfabetia_OPENAI_MODEL
+        value: deepseek-chat
+      - key: alfabetia_OPENAI_API_KEY
+        sync: false
+      - key: alfabetia_FERNET_KEY
+        sync: false
+      - key: alfabetia_AUDIT_SECRET
+        sync: false
+      - key: alfabetia_CORS_ORIGIN
+        sync: false

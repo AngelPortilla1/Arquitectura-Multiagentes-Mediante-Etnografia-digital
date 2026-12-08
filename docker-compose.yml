@@ -7,7 +7,7 @@
 #   - proxy    : Nginx reverse proxy con SSL (Puerto 80/443)
 #
 # Uso:
-#   cp .env.production .env.production.local   # editar valores reales
+#   cp .env.production.example .env.production.local   # editar valores reales
 #   docker compose --env-file .env.production.local up -d --build
 # ============================================================
 

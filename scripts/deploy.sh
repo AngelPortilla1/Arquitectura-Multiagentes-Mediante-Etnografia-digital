@@ -38,7 +38,7 @@ if ! docker compose version >/dev/null 2>&1; then
     error "Docker Compose v2 no está disponible. Actualiza Docker."
 fi
 
-[[ -f "$ENV_FILE" ]] || error "No se encontró '$ENV_FILE'. Copia .env.production y rellena los valores reales."
+[[ -f "$ENV_FILE" ]] || error "No se encontró '$ENV_FILE'. Copia .env.production.example y rellena los valores reales."
 
 # Verificar que los valores placeholder han sido reemplazados
 if grep -q "REEMPLAZA_CON" "$ENV_FILE"; then

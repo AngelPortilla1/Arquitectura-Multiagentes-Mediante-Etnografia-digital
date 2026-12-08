@@ -52,6 +52,7 @@ Arquitectura-Multiagente-AlfabetIA/ENV/
 Arquitectura-Multiagente-AlfabetIA/.pytest_cache/
 Arquitectura-Multiagente-AlfabetIA/.mypy_cache/
 Arquitectura-Multiagente-AlfabetIA/.ruff_cache/
+**/uv.lock
 
 # Bases de datos locales y almacenamiento de vectores (si aplica)
 Arquitectura-Multiagente-AlfabetIA/*.sqlite3

@@ -222,10 +222,11 @@ class Orchestrator:
         session_id: str | None = None,
         consent_data: dict[str, Any] | None = None
     ) -> dict[str, Any]:
-        import uuid
         import hashlib
-        from alfabetia_rural.domain.models import EventEnvelope, ConsentState
+        import uuid
+
         from alfabetia_rural.domain.enums import Channel, GateDecision
+        from alfabetia_rural.domain.models import ConsentState, EventEnvelope
         
         sid = session_id or f"sid_{uuid.uuid4()}"
         
@@ -386,8 +387,8 @@ class Orchestrator:
             
             # Escalación si corresponde
             self.observability.report_start("ASUP", "Registrando alertas en la cola de revisión")
-            from alfabetia_rural.domain.models import ReviewItem
             from alfabetia_rural.domain.enums import ReviewRole
+            from alfabetia_rural.domain.models import ReviewItem
             self.supervisor.open_review(
                 ReviewItem(
                     pid=pid,

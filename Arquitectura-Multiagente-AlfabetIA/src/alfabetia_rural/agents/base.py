@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from alfabetia_rural.storage.sqlite_store import SQLiteStore
 
@@ -15,4 +15,4 @@ class AgentContext:
     codebook: dict[str, Any]
     l0: dict[str, Any]
     policies: dict[str, Any]
-    observability: Optional[ObservabilityService] = None
+    observability: ObservabilityService | None = None

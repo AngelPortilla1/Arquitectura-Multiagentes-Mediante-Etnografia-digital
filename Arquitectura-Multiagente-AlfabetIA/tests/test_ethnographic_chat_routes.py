@@ -1,6 +1,6 @@
-import pytest
-from alfabetia_rural.services.orchestrator import Orchestrator
 from alfabetia_rural.domain.models import ConsentState
+from alfabetia_rural.services.orchestrator import Orchestrator
+
 
 class MockContrastingLLMClient:
     provider_name = "mock"

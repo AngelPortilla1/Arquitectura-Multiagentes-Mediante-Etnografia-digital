@@ -202,8 +202,8 @@ class SQLiteStore:
             "SELECT turn_id, session_id, participant_id, text, role, created_at FROM dialogue_turns WHERE participant_id=? ORDER BY created_at ASC", (model.pid,)
         ).fetchall()
         
-        from alfabetia_rural.domain.models import EvidenceRef, EvidenceKind
         from alfabetia_rural.domain.enums import ConsentScope
+        from alfabetia_rural.domain.models import EvidenceKind, EvidenceRef
         
         dynamic_evidence = []
         for t in turns_rows:

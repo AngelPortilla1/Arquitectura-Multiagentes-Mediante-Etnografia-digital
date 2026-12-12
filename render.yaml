@@ -7,19 +7,19 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
-      - key: alfabetia_DB_PATH
+      - key: ALFABETIA_DB_PATH
         value: /app/runtime/alfabetia_rural.db
-      - key: alfabetia_LLM_PROVIDER
+      - key: ALFABETIA_LLM_PROVIDER
         value: openai
-      - key: alfabetia_OPENAI_BASE_URL
+      - key: ALFABETIA_OPENAI_BASE_URL
         value: https://api.deepseek.com/v1
-      - key: alfabetia_OPENAI_MODEL
+      - key: ALFABETIA_OPENAI_MODEL
         value: deepseek-chat
-      - key: alfabetia_OPENAI_API_KEY
+      - key: ALFABETIA_OPENAI_API_KEY
         sync: false
-      - key: alfabetia_FERNET_KEY
+      - key: ALFABETIA_FERNET_KEY
         sync: false
-      - key: alfabetia_AUDIT_SECRET
+      - key: ALFABETIA_AUDIT_SECRET
         sync: false
-      - key: alfabetia_CORS_ORIGIN
+      - key: ALFABETIA_CORS_ORIGIN
         sync: false

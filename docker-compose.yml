@@ -24,20 +24,20 @@ services:
     restart: unless-stopped
     environment:
       # Base de datos (ruta interna del contenedor)
-      alfabetia_DB_PATH: /app/runtime/alfabetia_rural.db
+      ALFABETIA_DB_PATH: /app/runtime/alfabetia_rural.db
       # Proveedor LLM
-      alfabetia_LLM_PROVIDER: ${ALFABETIA_LLM_PROVIDER:-openai}
+      ALFABETIA_LLM_PROVIDER: ${ALFABETIA_LLM_PROVIDER:-openai}
       # DeepSeek / OpenAI compatible
-      alfabetia_OPENAI_API_KEY: ${ALFABETIA_OPENAI_API_KEY}
-      alfabetia_OPENAI_BASE_URL: ${ALFABETIA_OPENAI_BASE_URL:-https://api.deepseek.com/v1}
-      alfabetia_OPENAI_MODEL: ${ALFABETIA_OPENAI_MODEL:-deepseek-chat}
+      ALFABETIA_OPENAI_API_KEY: ${ALFABETIA_OPENAI_API_KEY}
+      ALFABETIA_OPENAI_BASE_URL: ${ALFABETIA_OPENAI_BASE_URL:-https://api.deepseek.com/v1}
+      ALFABETIA_OPENAI_MODEL: ${ALFABETIA_OPENAI_MODEL:-deepseek-chat}
       # Seguridad
-      alfabetia_FERNET_KEY: ${ALFABETIA_FERNET_KEY}
-      alfabetia_AUDIT_SECRET: ${ALFABETIA_AUDIT_SECRET}
+      ALFABETIA_FERNET_KEY: ${ALFABETIA_FERNET_KEY}
+      ALFABETIA_AUDIT_SECRET: ${ALFABETIA_AUDIT_SECRET}
       # CORS: origen del frontend (ej: https://tu-dominio.com)
-      alfabetia_CORS_ORIGIN: ${ALFABETIA_CORS_ORIGIN:-}
+      ALFABETIA_CORS_ORIGIN: ${ALFABETIA_CORS_ORIGIN:-}
       # Opcional: forzar stub LLM en staging
-      # alfabetia_FORCE_STUB_LLM: "0"
+      # ALFABETIA_FORCE_STUB_LLM: "0"
     volumes:
       # Volumen persistente para la base de datos SQLite
       - alfabetia_db:/app/runtime

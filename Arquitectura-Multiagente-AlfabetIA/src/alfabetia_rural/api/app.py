@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Dict
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from alfabetia_rural.bootstrap import build_orchestrator, build_store
-from alfabetia_rural.domain.enums import ConsentScope, ReviewStatus, ReviewRole
+from alfabetia_rural.domain.enums import ConsentScope, ReviewRole, ReviewStatus
 from alfabetia_rural.domain.models import EventEnvelope
 from alfabetia_rural.services.cold_start import run_cold_start
 from alfabetia_rural.services.segmentation import recalculate_and_save_segments
@@ -26,8 +26,8 @@ app = FastAPI(
 # Orígenes permitidos para CORS.
 # En desarrollo: localhost:5173
 # En VPS: se agrega el dominio de producción vía variable de entorno
-# alfabetia_CORS_ORIGIN=https://tu-dominio.com
-_extra_origins = os.getenv("alfabetia_CORS_ORIGIN", "")
+# ALFABETIA_CORS_ORIGIN=https://tu-dominio.com
+_extra_origins = os.getenv("ALFABETIA_CORS_ORIGIN", "")
 origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -46,9 +46,9 @@ app.add_middleware(
     allow_headers=["*"],       # Permite todos los encabezados
 )
 
-def get_cors_headers(request: Request) -> Dict[str, str]:
+def get_cors_headers(request: Request) -> dict[str, str]:
     origin = request.headers.get("origin")
-    headers: Dict[str, str] = {}
+    headers: dict[str, str] = {}
     if origin and origin in origins:
         headers["Access-Control-Allow-Origin"] = origin
         headers["Access-Control-Allow-Credentials"] = "true"

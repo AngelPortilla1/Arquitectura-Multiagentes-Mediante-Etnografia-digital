@@ -53,10 +53,10 @@ RUN mkdir -p /app/runtime \
 EXPOSE 8000
 
 # Variables de entorno con defaults seguros
-ENV alfabetia_DB_PATH=/app/runtime/alfabetia_rural.db
-ENV alfabetia_LLM_PROVIDER=openai
-ENV alfabetia_OPENAI_BASE_URL=https://api.deepseek.com/v1
-ENV alfabetia_OPENAI_MODEL=deepseek-chat
+ENV ALFABETIA_DB_PATH=/app/runtime/alfabetia_rural.db
+ENV ALFABETIA_LLM_PROVIDER=openai
+ENV ALFABETIA_OPENAI_BASE_URL=https://api.deepseek.com/v1
+ENV ALFABETIA_OPENAI_MODEL=deepseek-chat
 ENV PYTHONPATH=/app/src
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1

@@ -96,5 +96,6 @@ backups/
 *.db.bak
 
 Backups/
-
+AUDITORIA_SEGURIDAD_BACKEND.pdf
+Plan de pulido AlfabetIA Rural (backend).pdf
 # Verificación GitHub

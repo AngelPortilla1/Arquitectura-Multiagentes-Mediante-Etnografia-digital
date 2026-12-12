@@ -50,8 +50,8 @@ class EthnographyAgent:
         channel: str,
         consent_state: dict[str, Any]
     ) -> dict[str, Any]:
-        import json
         import hashlib
+        import json
 
         # 1. Recuperar memoria acumulada
         summary = self.context.store.get_dialogue_summary(participant_id)

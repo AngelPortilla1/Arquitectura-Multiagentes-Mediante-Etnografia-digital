@@ -1,6 +1,7 @@
-import pytest
 from unittest.mock import MagicMock
+
 from alfabetia_rural.agents.amind import MentalModelAgent
+
 
 def test_amind_specs_regional():
     # Mock context to satisfy constructor

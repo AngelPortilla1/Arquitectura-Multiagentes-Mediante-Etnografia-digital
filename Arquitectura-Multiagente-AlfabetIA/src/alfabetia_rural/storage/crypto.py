@@ -13,7 +13,7 @@ except Exception:  # pragma: no cover - permite instalar sin crypto durante desa
 class LocalCipher:
     """Cifrado local simétrico opcional.
 
-    En producción debe inyectarse alfabetia_FERNET_KEY. Si no hay llave, el modo
+    En producción debe inyectarse ALFABETIA_FERNET_KEY. Si no hay llave, el modo
     explícito es plaintext para desarrollo local y pruebas; el estado queda visible
     en la auditoría y no debe usarse para datos reales.
     """

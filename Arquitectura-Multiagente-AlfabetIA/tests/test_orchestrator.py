@@ -1,7 +1,7 @@
-from alfabetia_rural.llm.stub import StubLLMClient
-from alfabetia_rural.services.orchestrator import Orchestrator
 from alfabetia_rural.domain.enums import Channel
 from alfabetia_rural.domain.models import ConsentState, EventEnvelope
+from alfabetia_rural.llm.stub import StubLLMClient
+from alfabetia_rural.services.orchestrator import Orchestrator
 
 
 def test_orchestrator_cold_path_creates_review_route_and_delta(context, store):

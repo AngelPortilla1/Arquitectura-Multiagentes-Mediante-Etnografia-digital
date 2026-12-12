@@ -5,7 +5,6 @@ import httpx
 
 from alfabetia_rural.llm.base import LLMClientProtocol
 
-
 MASTER_PROMPT = """PROMPT MAESTRO PARA EL AGENTE ETNOGRAFO INTELIGENTE BASADO EN LLM
 Proyecto: ALFABETIA Rural - Caracterizacion de necesidades de alfabetizacion en IA
 Version: 1.0
@@ -219,8 +218,8 @@ class CloudLLMClient(LLMClientProtocol):
                     
                     pid = payload.get("participant_id", payload.get("pid", "SYSTEM"))
                     
-                    from alfabetia_rural.domain.models import AuditRecord
                     from alfabetia_rural.domain.enums import MemoryLayer
+                    from alfabetia_rural.domain.models import AuditRecord
                     
                     self.store.append_audit(
                         AuditRecord(

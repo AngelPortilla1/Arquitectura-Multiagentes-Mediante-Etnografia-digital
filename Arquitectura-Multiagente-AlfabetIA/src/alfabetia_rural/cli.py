@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Annotated
 
 import typer
 import uvicorn
@@ -41,8 +42,11 @@ def gen_key() -> None:
 
 @app.command("demo-cold-start")
 def demo_cold_start(
-    output: Path = typer.Option(Path("examples/cold_start_output.json"), "--output"),
-    stub_llm: bool = typer.Option(True, help="Usa StubLLM para demo reproducible. Ponga --no-stub-llm para usar el proveedor LLM configurado."),
+    output: Annotated[Path, typer.Option("--output")] = Path("examples/cold_start_output.json"),
+    stub_llm: Annotated[
+        bool,
+        typer.Option(help="Usa StubLLM para demo reproducible. Ponga --no-stub-llm para usar el proveedor LLM configurado."),
+    ] = True,
 ) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     store = build_store()

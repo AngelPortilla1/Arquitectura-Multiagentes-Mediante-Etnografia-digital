@@ -2,7 +2,13 @@ from __future__ import annotations
 
 from alfabetia_rural.agents.base import AgentContext
 from alfabetia_rural.domain.enums import ConsentScope, EvidenceKind, MemoryLayer
-from alfabetia_rural.domain.models import AuditRecord, CodeAssignment, EvidenceRef, NormalizedSegment, ProbeSuggestion
+from alfabetia_rural.domain.models import (
+    AuditRecord,
+    CodeAssignment,
+    EvidenceRef,
+    NormalizedSegment,
+    ProbeSuggestion,
+)
 from alfabetia_rural.llm.base import LLMClientProtocol
 
 
@@ -148,8 +154,8 @@ class CodingAgent:
         return out
 
     def ingest_candidate_facts(self, pid: str, sid: str, facts_delta: list[dict]) -> None:
-        from alfabetia_rural.domain.models import AuditRecord
         from alfabetia_rural.domain.enums import MemoryLayer
+        from alfabetia_rural.domain.models import AuditRecord
         for fact in facts_delta:
             self.context.store.append_audit(
                 AuditRecord(

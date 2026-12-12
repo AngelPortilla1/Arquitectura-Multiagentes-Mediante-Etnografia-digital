@@ -1,6 +1,7 @@
+from alfabetia_rural.domain.models import ConsentState
 from alfabetia_rural.llm.stub import StubLLMClient
 from alfabetia_rural.services.orchestrator import Orchestrator
-from alfabetia_rural.domain.models import ConsentState
+
 
 def test_ethnographic_chat_turn(context, store):
     orch = Orchestrator(store=store, codebook=context.codebook, l0=context.l0, policies=context.policies, llm=StubLLMClient())

@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import pytest
 from fastapi.testclient import TestClient
 
+import alfabetia_rural.api.app as api_app
+from alfabetia_rural.api.app import app
 from alfabetia_rural.domain.models import GraphEdge, GraphNode, MentalModel, Segment
+from alfabetia_rural.llm.stub import StubLLMClient
 from alfabetia_rural.services.orchestrator import Orchestrator
 from alfabetia_rural.services.segmentation import recalculate_and_save_segments
-from alfabetia_rural.llm.stub import StubLLMClient
-from alfabetia_rural.api.app import app
-import alfabetia_rural.api.app as api_app
 
 
 def _model(pid, data_sensitivity, interest):

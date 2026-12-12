@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from alfabetia_rural.domain.enums import RouteType
-from alfabetia_rural.services.grouping import group_models
 from alfabetia_rural.domain.models import Segment
+from alfabetia_rural.services.grouping import group_models
+
 
 def recalculate_and_save_segments(orchestrator, store, threshold: float = 0.30) -> list[Segment]:
     """Recalcula los segmentos comunitarios usando todos los modelos mentales actuales.

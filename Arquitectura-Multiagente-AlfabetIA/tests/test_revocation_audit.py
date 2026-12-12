@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import pytest
-from alfabetia_rural.domain.enums import Channel, ConsentScope, ReviewStatus, ApprovalStatus
+from alfabetia_rural.domain.enums import Channel, ConsentScope
 from alfabetia_rural.domain.models import (
     ConsentState,
     EventEnvelope,
+    LiteracyRoute,
+    MentalModel,
     NormalizedSegment,
     ReviewItem,
-    MentalModel,
-    LiteracyRoute,
 )
 
 

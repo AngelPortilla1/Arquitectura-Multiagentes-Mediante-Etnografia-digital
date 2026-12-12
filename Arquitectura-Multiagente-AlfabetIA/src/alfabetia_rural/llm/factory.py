@@ -21,7 +21,7 @@ def build_llm(settings: Settings, store=None, *, force_stub: bool = False) -> LL
     if provider in {"openai", "cloud"}:
         from alfabetia_rural.llm.cloud_client import CloudLLMClient
         if not settings.openai_api_key:
-            raise ValueError("alfabetia_OPENAI_API_KEY no está configurada")
+            raise ValueError("ALFABETIA_OPENAI_API_KEY no está configurada")
         return CloudLLMClient(
             base_url=settings.openai_base_url,
             api_key=settings.openai_api_key,

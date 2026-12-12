@@ -2,19 +2,18 @@ from __future__ import annotations
 
 import time
 from datetime import datetime
-from typing import Dict, List, Optional
 
 from alfabetia_rural.domain.observability import AgentState, AgentStatus, SystemObservability
 from alfabetia_rural.storage.sqlite_store import SQLiteStore
 
 
 class ObservabilityService:
-    def __init__(self, store: Optional[SQLiteStore] = None):
+    def __init__(self, store: SQLiteStore | None = None):
         self.store = store
         self._start_time = time.time()
-        self._agent_registry: Dict[str, AgentStatus] = {}
+        self._agent_registry: dict[str, AgentStatus] = {}
         self._total_events = 0
-        self._last_event_at: Optional[datetime] = None
+        self._last_event_at: datetime | None = None
         
         # Initialize default agents
         self._init_agents()
@@ -46,7 +45,7 @@ class ObservabilityService:
             self._total_events += 1
             self._last_event_at = datetime.now()
 
-    def report_end(self, agent_id: str, state: AgentState = AgentState.IDLE, task: Optional[str] = None):
+    def report_end(self, agent_id: str, state: AgentState = AgentState.IDLE, task: str | None = None):
         if agent_id in self._agent_registry:
             status = self._agent_registry[agent_id]
             status.status = state

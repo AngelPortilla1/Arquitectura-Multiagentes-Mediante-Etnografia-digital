@@ -11,7 +11,7 @@ from alfabetia_rural.bootstrap import build_orchestrator, build_store
 from alfabetia_rural.config import DATA_DIR, get_settings
 from alfabetia_rural.domain.enums import ConsentScope, ReviewStatus
 from alfabetia_rural.llm.factory import build_llm
-from alfabetia_rural.services.cold_start import run_cold_start
+from alfabetia_rural.services.cold_start import run_cold_start, run_seed_demo
 from alfabetia_rural.storage.crypto import LocalCipher
 from alfabetia_rural.utils.loaders import load_yaml
 from alfabetia_rural.utils.serializers import pretty_dumps
@@ -54,6 +54,30 @@ def demo_cold_start(
     report = run_cold_start(orchestrator, store)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     typer.echo(f"Corrida en frío completada. Resultado guardado en {output}")
+
+
+@app.command("seed-demo")
+def seed_demo(
+    participants: Annotated[int, typer.Option("--participants", min=1, max=10)] = 3,
+    turns: Annotated[int, typer.Option("--turns", min=1, max=5)] = 2,
+    stub_llm: Annotated[
+        bool,
+        typer.Option(help="Usa StubLLM determinista. Ponga --no-stub-llm para usar el proveedor LLM configurado."),
+    ] = True,
+) -> None:
+    """Genera participantes y conversaciones sintéticas de prueba."""
+    store = build_store()
+    store.init_db()
+    if store.get_setting("codebook_seed") is None:
+        store.set_setting("codebook_seed", load_yaml(DATA_DIR / "codebook_seed.yaml"))
+    if store.get_setting("l0_curriculum") is None:
+        store.set_setting("l0_curriculum", load_yaml(DATA_DIR / "l0_curriculum.yaml"))
+    if store.get_setting("policies_seed") is None:
+        store.set_setting("policies_seed", load_yaml(DATA_DIR / "policies_seed.yaml"))
+
+    orchestrator = build_orchestrator(store=store, force_stub_llm=stub_llm)
+    summary = run_seed_demo(orchestrator, store, participants=participants, turns=turns)
+    typer.echo(pretty_dumps(summary))
 
 
 @app.command("inspect")

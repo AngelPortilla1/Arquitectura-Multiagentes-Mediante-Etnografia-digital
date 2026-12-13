@@ -7,6 +7,8 @@
 # ---------- Stage 1: builder ----------
 FROM python:3.12-slim AS builder
 
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
 WORKDIR /build
 
 # Herramientas de compilación mínimas
@@ -14,14 +16,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Copiar solo los archivos de metadatos primero (mejor cache layer)
-COPY pyproject.toml ./
-COPY src/ ./src/
+# Copiar metadatos y lockfile primero (mejor cache layer)
+COPY pyproject.toml uv.lock ./
 
-# Instalar en directorio temporal con pip wheel cache
-RUN pip install --upgrade pip \
-    && pip install --no-cache-dir build \
-    && pip install --no-cache-dir .
+# Instalar dependencias fijadas en uv.lock sin dev dependencies
+RUN uv sync --frozen --no-dev --no-install-project
+
+# Copiar código fuente e instalar el proyecto en /build/.venv
+COPY src/ ./src/
+RUN uv sync --frozen --no-dev --no-editable
 
 # ---------- Stage 2: runtime ----------
 FROM python:3.12-slim AS runtime
@@ -36,9 +39,9 @@ RUN groupadd --gid 1001 alfabetia \
 
 WORKDIR /app
 
-# Copiar dependencias instaladas desde el builder
-COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
+# Copiar entorno virtual construido con uv desde el builder
+COPY --from=builder /build/.venv /app/.venv
+ENV PATH="/app/.venv/bin:$PATH"
 
 # Copiar código fuente y datos
 COPY src/ ./src/

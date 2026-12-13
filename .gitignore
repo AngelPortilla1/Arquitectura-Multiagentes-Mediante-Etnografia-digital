@@ -54,16 +54,17 @@ Arquitectura-Multiagente-AlfabetIA/.mypy_cache/
 Arquitectura-Multiagente-AlfabetIA/.ruff_cache/
 # uv.lock se versiona por ADR-002 para builds reproducibles
 
-# Bases de datos locales y almacenamiento de vectores (si aplica)
-Arquitectura-Multiagente-AlfabetIA/*.sqlite3
-Arquitectura-Multiagente-AlfabetIA/*.db
+# Bases de datos locales y almacenamiento de vectores (en cualquier ruta)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
 Arquitectura-Multiagente-AlfabetIA/.chroma/
 
 # Directorio de base de datos SQLite en tiempo de ejecución
 runtime/
-**/runtime/*.db
-**/runtime/*.db-shm
-**/runtime/*.db-wal
+**/runtime/
 
 # ------------------------------------------------------------------------------
 # 4. COMPONENTE FRONTEND (Vite / Node.js)

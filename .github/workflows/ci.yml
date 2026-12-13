@@ -17,6 +17,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check no tracked secrets or SQLite binaries
+        working-directory: .
+        shell: bash
+        run: |
+          if git ls-files | grep -E '(^|/)\.env(\..*)?$' | grep -vE '\.example$'; then
+            echo "ERROR: Archivo .env rastreado en Git."
+            exit 1
+          fi
+          if git ls-files | grep -E '\.(db|db-shm|db-wal|sqlite|sqlite3)$'; then
+            echo "ERROR: Binario SQLite rastreado en Git."
+            exit 1
+          fi
+
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:

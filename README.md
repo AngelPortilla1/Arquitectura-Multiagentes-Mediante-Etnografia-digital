@@ -18,9 +18,9 @@
 | **APLAN** | Generación de rutas de aprendizaje | `aplan.py` | ✅ Implementado |
 | **AEXPL** | Explicabilidad y trazabilidad de decisiones | `aexpl.py` | 🔶 En revisión |
 | **ASUP** | Supervisión humana y aprobación de briefs | `asup.py` | ✅ Implementado |
-| **ASYNC** | Sincronización offline ↔ nube | `async_sync.py` | 🔲 Planificado |
+| **ASYNC** | Sincronización offline ↔ nube | `async_sync.py` | ✅ Implementado |
 
-> Última actualización de estado: **2026-09-30**
+> Última actualización de estado: **2026-12-12**
 
 ---
 
@@ -171,31 +171,29 @@ ProyectoAgentesEtnografia/
 ```bash
 cd Arquitectura-Multiagente-AlfabetIA
 
-# Crear entorno virtual e instalar
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-# source .venv/bin/activate     # Linux/macOS
-
-pip install -e ".[dev,ollama]"
+# Sincronizar entorno virtual y dependencias con uv
+uv sync --frozen --extra dev
+# Opcional: incluir adaptadores Ollama/LangChain
+# uv sync --frozen --extra dev --extra ollama
 
 # Copiar y editar variables de entorno
 copy .env.example .env
 
 # Inicializar la base de datos
-alfabetia init-db
+uv run alfabetia init-db
 
-# Cargar datos semilla (codebook, currículo, participantes)
-alfabetia seed
+# Cargar datos semilla (codebook, currículo, políticas)
+uv run alfabetia seed
 
 # Arrancar el servidor API (puerto 8000)
-alfabetia run-api
+uv run alfabetia run-api
 ```
 
 **Alternativa rápida con Stub LLM** (sin necesidad de Ollama):
 ```bash
 # En .env o como variable de entorno:
-set alfabetia_FORCE_STUB_LLM=1
-alfabetia run-api
+set ALFABETIA_FORCE_STUB_LLM=1
+uv run alfabetia run-api
 ```
 
 ### 2. LLM Local con Ollama (opcional)
@@ -205,9 +203,9 @@ ollama serve
 ollama pull qwen3:8b
 
 # Variables de entorno
-set alfabetia_LLM_PROVIDER=ollama
-set alfabetia_OLLAMA_MODEL=qwen3:8b
-set alfabetia_OLLAMA_BASE_URL=http://localhost:11434
+set ALFABETIA_LLM_PROVIDER=ollama
+set ALFABETIA_OLLAMA_MODEL=qwen3:8b
+set ALFABETIA_OLLAMA_BASE_URL=http://localhost:11434
 ```
 
 ### 3. Frontend
@@ -239,17 +237,17 @@ Las variables se configuran en `Arquitectura-Multiagente-AlfabetIA/.env`:
 
 | Variable | Descripción | Ejemplo |
 |---------|-------------|---------|
-| `alfabetia_LLM_PROVIDER` | Proveedor LLM (`stub` / `ollama`) | `stub` |
-| `alfabetia_OLLAMA_MODEL` | Modelo Ollama a usar | `qwen3:8b` |
-| `alfabetia_OLLAMA_BASE_URL` | URL del servidor Ollama | `http://localhost:11434` |
-| `alfabetia_FERNET_KEY` | Llave de cifrado local (opcional) | `<base64>` |
-| `alfabetia_AUDIT_SECRET` | Secreto para firmas HMAC | `<secreto>` |
-| `alfabetia_FORCE_STUB_LLM` | Forzar Stub para pruebas | `1` |
+| `ALFABETIA_LLM_PROVIDER` | Proveedor LLM (`stub` / `ollama`) | `stub` |
+| `ALFABETIA_OLLAMA_MODEL` | Modelo Ollama a usar | `qwen3:8b` |
+| `ALFABETIA_OLLAMA_BASE_URL` | URL del servidor Ollama | `http://localhost:11434` |
+| `ALFABETIA_FERNET_KEY` | Llave de cifrado local (opcional) | `<base64>` |
+| `ALFABETIA_AUDIT_SECRET` | Secreto para firmas HMAC | `<secreto>` |
+| `ALFABETIA_FORCE_STUB_LLM` | Forzar Stub para pruebas | `1` |
 | `VITE_API_URL` | URL del backend (frontend) | `http://127.0.0.1:8000` |
 
 **Generar llave de cifrado:**
 ```bash
-alfabetia gen-key
+uv run alfabetia gen-key
 ```
 
 ---
@@ -360,7 +358,7 @@ Toda la documentación detallada se encuentra en [`docs/`](docs/):
 | Componente | Estado | Nota |
 |-----------|--------|------|
 | Eventos, consentimiento, auditoría, cola offline | ✅ Implementado | Núcleo determinista listo para MVP técnico |
-| Cifrado local Fernet | ✅ Implementado (opcional) | Requiere `alfabetia_FERNET_KEY`; sin llave opera en modo desarrollo |
+| Cifrado local Fernet | ✅ Implementado (opcional) | Requiere `ALFABETIA_FERNET_KEY`; sin llave opera en modo desarrollo |
 | Chat etnográfico multi-turno | ✅ Implementado | Con recopilación de consentimiento integrada |
 | Codificación cualitativa | ⚠️ Heurística + LLM opcional | Debe calibrarse con codebook co-diseñado e intercodificación humana |
 | Modelo mental y grafos | ⚠️ Hipótesis computacional | No debe tratarse como diagnóstico psicológico ni evidencia primaria |

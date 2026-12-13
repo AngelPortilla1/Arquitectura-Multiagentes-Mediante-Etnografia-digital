@@ -61,7 +61,7 @@ relato consentido -> AGOV -> AING -> AETHNO -> ACODE -> AMIND -> AFAIR -> APLAN 
 | Capa | Estado | Nota |
 |---|---|---|
 | Eventos, consentimiento, auditoría, cola offline | Implementado | Núcleo determinista listo para MVP técnico. |
-| Cifrado local | Implementado opcional | Requiere `alfabetia_FERNET_KEY`; sin llave opera en modo desarrollo. |
+| Cifrado local | Implementado opcional | Requiere `ALFABETIA_FERNET_KEY`; sin llave opera en modo desarrollo. |
 | Codificación cualitativa | Heurística + LLM opcional | Debe calibrarse con codebook co-diseñado e intercodificación humana. |
 | Modelo mental y grafos | Hipótesis computacional | No debe tratarse como diagnóstico psicológico ni evidencia primaria. |
 | Agrupamiento | Heurístico transparente | Requiere análisis de sensibilidad y validación participativa. |
@@ -73,9 +73,9 @@ relato consentido -> AGOV -> AING -> AETHNO -> ACODE -> AMIND -> AFAIR -> APLAN 
 ## Instalación y Configuración
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev,ollama]"
+uv sync --frozen --extra dev
+# Opcional: incluir adaptadores Ollama/LangChain
+# uv sync --frozen --extra dev --extra ollama
 ```
 
 ### Configuración de Ollama Local
@@ -83,23 +83,23 @@ pip install -e ".[dev,ollama]"
 ```bash
 ollama serve
 ollama pull qwen3:8b
-export alfabetia_LLM_PROVIDER=ollama
-export alfabetia_OLLAMA_MODEL=qwen3:8b
-export alfabetia_OLLAMA_BASE_URL=http://localhost:11434
+export ALFABETIA_LLM_PROVIDER=ollama
+export ALFABETIA_OLLAMA_MODEL=qwen3:8b
+export ALFABETIA_OLLAMA_BASE_URL=http://localhost:11434
 ```
 
 Para demostraciones y pruebas rápidas sin invocar modelos generativos reales:
 ```bash
-export alfabetia_FORCE_STUB_LLM=1
+export ALFABETIA_FORCE_STUB_LLM=1
 ```
 
 ### Seguridad y Llaves Locales
 
 ```bash
 # Generar llave Fernet para cifrado local
-AlfabetIA gen-key
-export alfabetia_FERNET_KEY="<llave-generada>"
-export alfabetia_AUDIT_SECRET="<secreto-para-firmas-hmac>"
+uv run alfabetia gen-key
+export ALFABETIA_FERNET_KEY="<llave-generada>"
+export ALFABETIA_AUDIT_SECRET="<secreto-para-firmas-hmac>"
 ```
 
 ---
@@ -108,19 +108,19 @@ export alfabetia_AUDIT_SECRET="<secreto-para-firmas-hmac>"
 
 ```bash
 # Inicializar Base de Datos SQLite
-AlfabetIA init-db
+uv run alfabetia init-db
 
 # Cargar datos semilla
-AlfabetIA seed
+uv run alfabetia seed
 
 # Ejecutar demostración de arranque en frío
-AlfabetIA demo-cold-start --output cold_start_output.json
+uv run alfabetia demo-cold-start --output cold_start_output.json
 
 # Inspeccionar estado de la base de datos
-AlfabetIA inspect
+uv run alfabetia inspect
 
 # Iniciar servidor API FastAPI
-AlfabetIA run-api --host 127.0.0.1 --port 8000
+uv run alfabetia run-api --host 127.0.0.1 --port 8000
 ```
 
 ### Endpoints principales de la API:

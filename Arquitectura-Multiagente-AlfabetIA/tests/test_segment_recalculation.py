@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-import alfabetia_rural.api.app as api_app
-from alfabetia_rural.api.app import app
+from alfabetia_rural.api.app import app, get_orchestrator_for_request, get_store
 from alfabetia_rural.domain.models import GraphEdge, GraphNode, MentalModel, Segment
 from alfabetia_rural.llm.stub import StubLLMClient
 from alfabetia_rural.services.orchestrator import Orchestrator
@@ -94,38 +93,32 @@ def test_recalculate_and_save_segments(context, store):
 
 
 def test_api_recalculate_endpoint(store, context):
-    # Mockear el store y el orquestador global de la API para usar el entorno de pruebas
+    # Inyectar dependencias de prueba mediante dependency_overrides (sin estado global)
     orch = Orchestrator(
-        store=store, 
-        codebook=context.codebook, 
-        l0=context.l0, 
-        policies=context.policies, 
-        llm=StubLLMClient()
+        store=store,
+        codebook=context.codebook,
+        l0=context.l0,
+        policies=context.policies,
+        llm=StubLLMClient(),
     )
-    
-    # Inyectar mocks en la app API
-    original_store = api_app.store
-    original_orch = api_app.orchestrator
-    
-    api_app.store = store
-    api_app.orchestrator = orch
-    
+
+    app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_orchestrator_for_request] = lambda use_stub=False: orch
+
     try:
         # Registrar modelos de prueba
         m1 = _model("p1", 0.8, 0.1)
         store.save_mental_model(m1)
 
-        client = TestClient(app)
-        response = client.post("/segments/recalculate?use_stub=true")
+        with TestClient(app) as client:
+            response = client.post("/segments/recalculate?use_stub=true")
         assert response.status_code == 200
-        
+
         data = response.json()
         assert isinstance(data, list)
         assert len(data) == 1
         assert data[0]["segment_id"] == "SEG-01"
         assert data[0]["centroid_pid"] == "p1"
-        
+
     finally:
-        # Restaurar originales
-        api_app.store = original_store
-        api_app.orchestrator = original_orch
+        app.dependency_overrides.clear()

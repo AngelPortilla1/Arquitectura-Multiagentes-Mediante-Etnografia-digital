@@ -1,26 +1,62 @@
 from __future__ import annotations
 
 import os
-from typing import Any
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from alfabetia_rural.bootstrap import build_orchestrator, build_store
+from alfabetia_rural.config import Settings, get_settings
 from alfabetia_rural.domain.enums import ConsentScope, ReviewRole, ReviewStatus
 from alfabetia_rural.domain.models import EventEnvelope
 from alfabetia_rural.services.cold_start import run_cold_start
+from alfabetia_rural.services.orchestrator import Orchestrator
 from alfabetia_rural.services.segmentation import recalculate_and_save_segments
+from alfabetia_rural.storage.sqlite_store import SQLiteStore
 
-store = build_store()
-orchestrator = build_orchestrator(store=store)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    store = build_store(settings)
+    orchestrator = build_orchestrator(store=store, settings=settings)
+    app.state.settings = settings
+    app.state.store = store
+    app.state.orchestrator = orchestrator
+    yield
+
+
+def get_app_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def get_store(request: Request) -> SQLiteStore:
+    return request.app.state.store
+
+
+def get_orchestrator(request: Request) -> Orchestrator:
+    return request.app.state.orchestrator
+
+
+def get_orchestrator_for_request(request: Request, use_stub: bool = False) -> Orchestrator:
+    settings: Settings = request.app.state.settings
+    if use_stub == settings.force_stub_llm:
+        return request.app.state.orchestrator
+    store: SQLiteStore = request.app.state.store
+    return build_orchestrator(store=store, settings=settings, force_stub_llm=use_stub)
+
+
 app = FastAPI(
-    title="AlfabetIA Rural", 
+    title="AlfabetIA Rural",
     version="0.3.0",
-    swagger_ui_parameters={"syntaxHighlight": False}
+    lifespan=lifespan,
+    swagger_ui_parameters={"syntaxHighlight": False},
 )
 
 # Orígenes permitidos para CORS.
@@ -83,7 +119,7 @@ def validation_exception_handler(request: Request, exc: RequestValidationError) 
     )
 
 @app.get("/health")
-def health() -> dict:
+def health(orchestrator: Annotated[Orchestrator, Depends(get_orchestrator)]) -> dict:
     llm = orchestrator.explanation.llm
     provider = llm.provider_name if hasattr(llm, "provider_name") else "unknown"
     model = getattr(llm, "model", "stub")
@@ -97,18 +133,25 @@ class ChatRequest(BaseModel):
     consent: dict[str, Any] | None = None
 
 @app.get("/agents/status")
-def agents_status() -> dict:
+def agents_status(orchestrator: Annotated[Orchestrator, Depends(get_orchestrator)]) -> dict:
     status = orchestrator.observability.get_system_status()
     return status.model_dump(mode="json")
 
 
 @app.post("/events")
-def ingest_event(event: EventEnvelope) -> dict:
+def ingest_event(
+    event: EventEnvelope,
+    orchestrator: Annotated[Orchestrator, Depends(get_orchestrator)],
+) -> dict:
     return orchestrator.process_event(event)
 
 
 @app.post("/participants/{pid}/chat")
-def chat_turn(pid: str, req: ChatRequest) -> dict:
+def chat_turn(
+    pid: str,
+    req: ChatRequest,
+    orchestrator: Annotated[Orchestrator, Depends(get_orchestrator)],
+) -> dict:
     return orchestrator.process_chat_turn(
         pid=pid,
         text=req.message,
@@ -119,12 +162,12 @@ def chat_turn(pid: str, req: ChatRequest) -> dict:
 
 
 @app.get("/participants/{pid}/chat/history")
-def chat_history(pid: str) -> list[dict]:
+def chat_history(pid: str, store: Annotated[SQLiteStore, Depends(get_store)]) -> list[dict]:
     return store.get_dialogue_transcript(pid)
 
 
 @app.get("/participants")
-def list_participants() -> list[dict]:
+def list_participants(store: Annotated[SQLiteStore, Depends(get_store)]) -> list[dict]:
     """Lista todos los participantes con modelo mental activo."""
     models = store.list_mental_models()
     result = []
@@ -143,7 +186,7 @@ def list_participants() -> list[dict]:
 
 
 @app.get("/participants/{pid}/mental-model")
-def get_model(pid: str) -> dict:
+def get_model(pid: str, store: Annotated[SQLiteStore, Depends(get_store)]) -> dict:
     model = store.load_mental_model(pid)
     if not model:
         raise HTTPException(status_code=404, detail="Modelo mental no encontrado")
@@ -151,14 +194,18 @@ def get_model(pid: str) -> dict:
 
 
 @app.get("/participants/{pid}/route")
-def get_route(pid: str) -> dict:
+def get_route(pid: str, store: Annotated[SQLiteStore, Depends(get_store)]) -> dict:
     route = store.latest_route(pid)
     if not route:
         raise HTTPException(status_code=404, detail="Ruta no encontrada")
     return route.model_dump(mode="json")
 
 @app.post("/participants/{pid}/route/generate")
-def generate_route(pid: str) -> dict:
+def generate_route(
+    pid: str,
+    store: Annotated[SQLiteStore, Depends(get_store)],
+    orchestrator: Annotated[Orchestrator, Depends(get_orchestrator)],
+) -> dict:
     # 1. Intentar generar la ruta explícitamente a partir del modelo mental del chat
     model = store.load_mental_model(pid)
     if not model:
@@ -187,17 +234,24 @@ def generate_route(pid: str) -> dict:
 
 
 @app.get("/segments")
-def list_segments() -> list[dict]:
+def list_segments(store: Annotated[SQLiteStore, Depends(get_store)]) -> list[dict]:
     return [s.model_dump(mode="json") for s in store.list_segments()]
 
 
 @app.get("/reviews")
-def list_reviews(status: ReviewStatus | None = None) -> list[dict]:
+def list_reviews(
+    store: Annotated[SQLiteStore, Depends(get_store)],
+    status: ReviewStatus | None = None,
+) -> list[dict]:
     return [r.model_dump(mode="json") for r in store.list_reviews(status=status)]
 
 
 @app.post("/reviews/{review_id}/approve")
-def approve_review(review_id: str, resolved_by: str = "human") -> dict:
+def approve_review(
+    review_id: str,
+    store: Annotated[SQLiteStore, Depends(get_store)],
+    resolved_by: str = "human",
+) -> dict:
     try:
         store.update_review_status(review_id, ReviewStatus.approved, resolved_by=resolved_by)
     except KeyError:
@@ -206,7 +260,12 @@ def approve_review(review_id: str, resolved_by: str = "human") -> dict:
 
 
 @app.post("/reviews/{review_id}/reject")
-def reject_review(review_id: str, resolved_by: str = "human", note: str | None = None) -> dict:
+def reject_review(
+    review_id: str,
+    store: Annotated[SQLiteStore, Depends(get_store)],
+    resolved_by: str = "human",
+    note: str | None = None,
+) -> dict:
     try:
         store.update_review_status(review_id, ReviewStatus.rejected, resolved_by=resolved_by, note=note)
     except KeyError:
@@ -215,47 +274,48 @@ def reject_review(review_id: str, resolved_by: str = "human", note: str | None =
 
 
 @app.post("/participants/{pid}/revoke")
-def revoke(pid: str, scope: ConsentScope | None = None, reason: str | None = None) -> dict:
+def revoke(
+    pid: str,
+    store: Annotated[SQLiteStore, Depends(get_store)],
+    scope: ConsentScope | None = None,
+    reason: str | None = None,
+) -> dict:
     record = store.revoke_pid(pid, scope=scope, reason=reason)
     return record.model_dump(mode="json")
 
 
 @app.get("/audit")
-def audit() -> list[dict]:
+def audit(store: Annotated[SQLiteStore, Depends(get_store)]) -> list[dict]:
     return store.list_audit()
 
 
 @app.get("/participants/consents")
-def list_consents() -> list[dict]:
+def list_consents(store: Annotated[SQLiteStore, Depends(get_store)]) -> list[dict]:
     return store.list_participant_consents()
 
 
 @app.get("/deltas")
-def deltas() -> list[dict]:
+def deltas(store: Annotated[SQLiteStore, Depends(get_store)]) -> list[dict]:
     return [d.model_dump(mode="json") for d in store.list_deltas()]
 
 
 @app.post("/demo/cold-start")
-def demo(use_stub: bool = False) -> dict:
-    global orchestrator
-    if use_stub:
-        # Actualiza el orquestador global forzando el uso de stubs
-        orchestrator = build_orchestrator(store=store, force_stub_llm=True)
-        return run_cold_start(orchestrator, store)
-    else:
-        # Actualiza el orquestador global para usar el proveedor real (ej. Ollama)
-        orchestrator = build_orchestrator(store=store, force_stub_llm=False)
-        return run_cold_start(orchestrator, store)
+def demo(
+    store: Annotated[SQLiteStore, Depends(get_store)],
+    orchestrator: Annotated[Orchestrator, Depends(get_orchestrator_for_request)],
+) -> dict:
+    return run_cold_start(orchestrator, store)
 
 
 @app.post("/segments/recalculate")
-def recalculate_segments(use_stub: bool = False) -> list[dict]:
-    global orchestrator
-    orchestrator = build_orchestrator(store=store, force_stub_llm=use_stub)
+def recalculate_segments(
+    store: Annotated[SQLiteStore, Depends(get_store)],
+    orchestrator: Annotated[Orchestrator, Depends(get_orchestrator_for_request)],
+) -> list[dict]:
     segments = recalculate_and_save_segments(orchestrator, store)
     return [s.model_dump(mode="json") for s in segments]
 
 
 @app.get("/dashboard/summary")
-def dashboard_summary() -> dict:
+def dashboard_summary(store: Annotated[SQLiteStore, Depends(get_store)]) -> dict:
     return store.get_dashboard_summary()

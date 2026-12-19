@@ -82,7 +82,7 @@ class EventEnvelope(StrictBaseModel):
     sid: str
     pid: str
     channel: Channel
-    content: str
+    content: str = Field(min_length=1, max_length=4000)
     consent: ConsentState
     provenance: str = "direct"
     uncertainty: float = 0.0

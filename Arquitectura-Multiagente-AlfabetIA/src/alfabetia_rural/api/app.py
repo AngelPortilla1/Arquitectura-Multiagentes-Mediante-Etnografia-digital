@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
+from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -92,14 +94,26 @@ def get_cors_headers(request: Request) -> dict[str, str]:
         headers["Access-Control-Allow-Headers"] = "*"
     return headers
 
+logger = logging.getLogger("alfabetia_rural.api")
+
+
 @app.exception_handler(Exception)
 def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    import traceback
-    traceback.print_exc()
+    correlation_id = str(uuid4())
+    logger.exception(
+        "Unhandled server error [correlation_id=%s] %s %s",
+        correlation_id,
+        request.method,
+        request.url.path,
+    )
+    headers = {**get_cors_headers(request), "X-Correlation-ID": correlation_id}
     return JSONResponse(
         status_code=500,
-        content={"detail": f"Internal Server Error: {str(exc)}"},
-        headers=get_cors_headers(request)
+        content={
+            "detail": "Error interno del servidor.",
+            "correlation_id": correlation_id,
+        },
+        headers=headers,
     )
 
 @app.exception_handler(HTTPException)

@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from alfabetia_rural.bootstrap import build_orchestrator, build_store
 from alfabetia_rural.config import Settings, get_settings
@@ -141,7 +141,7 @@ def health(orchestrator: Annotated[Orchestrator, Depends(get_orchestrator)]) -> 
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=4000)
     channel: str = "text"
     session_id: str | None = None
     consent: dict[str, Any] | None = None

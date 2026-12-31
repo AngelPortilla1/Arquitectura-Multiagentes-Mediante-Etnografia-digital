@@ -125,28 +125,30 @@ uv run alfabetia run-api --host 127.0.0.1 --port 8000
 
 ### Endpoints principales de la API:
 
+> Todos los endpoints de negocio están versionados bajo `/api/v1` con `response_model` explícito y paginación acotada (`limit` en `[1, 200]`, por defecto `50`; `offset >= 0`) en los listados. Los alias sin prefijo siguen disponibles temporalmente con cabeceras `Deprecation` y `Link` mientras se migra el frontend (ver `../docs/adr/004-api-versioning-pagination-and-compatibility.md`).
+
 | Método | Endpoint | Descripción |
 |--------|----------|-------------|
 | `GET` | `/health` | Estado del sistema y proveedor LLM activo |
-| `GET` | `/agents/status` | Estado de observabilidad de los 10 agentes |
-| `GET` | `/dashboard/summary` | Métricas consolidadas del sistema |
-| `POST` | `/events` | Ingestar relato con consentimiento granular |
-| `POST` | `/participants/{pid}/chat` | Turno de chat etnográfico |
-| `GET` | `/participants/{pid}/chat/history` | Historial de conversación |
-| `GET` | `/participants` | Listar participantes con modelo mental activo |
-| `GET` | `/participants/{pid}/mental-model` | Modelo mental actual del participante |
-| `GET` | `/participants/{pid}/route` | Ruta de aprendizaje propuesta |
-| `POST` | `/participants/{pid}/route/generate` | Generar propuesta de ruta pedagógica evaluando riesgos |
-| `POST` | `/participants/{pid}/revoke` | Revocación de consentimiento (parcial o total) |
-| `GET` | `/participants/consents` | Listar todos los consentimientos |
-| `GET` | `/segments` | Segmentos comunitarios calculados |
-| `POST` | `/segments/recalculate` | Recalcular agrupamiento comunitario |
-| `GET` | `/reviews` | Cola de revisiones pedagógicas pendientes |
-| `POST` | `/reviews/{review_id}/approve` | Aprobar revisión humana |
-| `POST` | `/reviews/{review_id}/reject` | Rechazar revisión humana |
-| `GET` | `/audit` | Bitácora hash-chain inmutable |
-| `GET` | `/deltas` | Deltas pendientes para sincronización offline |
-| `POST` | `/demo/cold-start` | Ejecutar demostración de arranque en frío |
+| `GET` | `/api/v1/agents/status` | Estado de observabilidad de los 10 agentes |
+| `GET` | `/api/v1/dashboard/summary` | Métricas consolidadas del sistema |
+| `POST` | `/api/v1/events` | Ingestar relato con consentimiento granular |
+| `POST` | `/api/v1/participants/{pid}/chat` | Turno de chat etnográfico |
+| `GET` | `/api/v1/participants/{pid}/chat/history` | Historial de conversación (paginado) |
+| `GET` | `/api/v1/participants` | Listar participantes con modelo mental activo (paginado) |
+| `GET` | `/api/v1/participants/{pid}/mental-model` | Modelo mental actual del participante |
+| `GET` | `/api/v1/participants/{pid}/route` | Ruta de aprendizaje propuesta |
+| `POST` | `/api/v1/participants/{pid}/route/generate` | Generar propuesta de ruta pedagógica evaluando riesgos |
+| `POST` | `/api/v1/participants/{pid}/revoke` | Revocación de consentimiento (parcial o total) |
+| `GET` | `/api/v1/participants/consents` | Listar todos los consentimientos (paginado) |
+| `GET` | `/api/v1/segments` | Segmentos comunitarios calculados (paginado) |
+| `POST` | `/api/v1/segments/recalculate` | Recalcular agrupamiento comunitario |
+| `GET` | `/api/v1/reviews` | Cola de revisiones pedagógicas (paginado) |
+| `POST` | `/api/v1/reviews/{review_id}/approve` | Aprobar revisión humana |
+| `POST` | `/api/v1/reviews/{review_id}/reject` | Rechazar revisión humana |
+| `GET` | `/api/v1/audit` | Bitácora hash-chain inmutable (paginado) |
+| `GET` | `/api/v1/deltas` | Deltas pendientes para sincronización offline (paginado) |
+| `POST` | `/api/v1/demo/cold-start` | Ejecutar demostración de arranque en frío |
 
 ---
 

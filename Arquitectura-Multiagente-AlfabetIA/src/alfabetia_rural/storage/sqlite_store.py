@@ -247,15 +247,70 @@ class SQLiteStore:
             model = MentalModel.model_validate(loads(row[0]))
             return self._hydrate_evidence_refs(conn, model)
 
-    def list_mental_models(self, current_only: bool = True) -> list[MentalModel]:
+    def list_mental_models(
+        self,
+        current_only: bool = True,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[MentalModel]:
         query = "SELECT data FROM mental_models"
+        params: list[Any] = []
         if current_only:
             query += " WHERE current=1"
         query += " ORDER BY pid, revision"
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+        elif offset > 0:
+            query += " LIMIT -1 OFFSET ?"
+            params.append(offset)
         with self._conn() as conn:
-            rows = conn.execute(query).fetchall()
+            rows = conn.execute(query, params).fetchall()
             models = [MentalModel.model_validate(loads(row[0])) for row in rows]
             return [self._hydrate_evidence_refs(conn, m) for m in models]
+
+    def list_participant_summaries(
+        self,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Lista resúmenes paginados de participantes con modelo mental activo."""
+        with self._conn() as conn:
+            total_row = conn.execute(
+                "SELECT COUNT(DISTINCT pid) AS count FROM mental_models WHERE current=1"
+            ).fetchone()
+            total = int(total_row["count"]) if total_row else 0
+
+            query = (
+                "SELECT m.data FROM mental_models m "
+                "INNER JOIN ("
+                "  SELECT pid, MAX(revision) AS max_rev "
+                "  FROM mental_models WHERE current=1 GROUP BY pid"
+                ") latest ON m.pid = latest.pid AND m.revision = latest.max_rev "
+                "ORDER BY m.pid"
+            )
+            params: list[Any] = []
+            if limit is not None:
+                query += " LIMIT ? OFFSET ?"
+                params.extend([limit, offset])
+            elif offset > 0:
+                query += " LIMIT -1 OFFSET ?"
+                params.append(offset)
+
+            rows = conn.execute(query, params).fetchall()
+            result: list[dict[str, Any]] = []
+            for row in rows:
+                data = loads(row["data"])
+                result.append(
+                    {
+                        "pid": data["pid"],
+                        "revision": int(data.get("revision", 1)),
+                        "confidence": float(data.get("confidence", 0.5)),
+                        "nodes": len(data.get("nodes", [])),
+                        "edges": len(data.get("edges", [])),
+                    }
+                )
+            return result, total
 
     def save_route(self, route: LiteracyRoute) -> None:
         data = route.model_dump(mode="json")
@@ -312,10 +367,23 @@ class SQLiteStore:
             )
             conn.commit()
 
-    def list_segments(self) -> list[Segment]:
+    def list_segments(self, limit: int | None = None, offset: int = 0) -> list[Segment]:
+        query = "SELECT data FROM segments ORDER BY segment_id"
+        params: list[Any] = []
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+        elif offset > 0:
+            query += " LIMIT -1 OFFSET ?"
+            params.append(offset)
         with self._conn() as conn:
-            rows = conn.execute("SELECT data FROM segments ORDER BY segment_id").fetchall()
+            rows = conn.execute(query, params).fetchall()
             return [Segment.model_validate(loads(row[0])) for row in rows]
+
+    def count_segments(self) -> int:
+        with self._conn() as conn:
+            row = conn.execute("SELECT COUNT(*) AS count FROM segments").fetchone()
+            return int(row["count"]) if row else 0
 
     def clear_segments(self) -> None:
         with self._conn() as conn:
@@ -388,16 +456,37 @@ class SQLiteStore:
             )
         )
 
-    def list_reviews(self, status: ReviewStatus | None = None) -> list[ReviewItem]:
+    def list_reviews(
+        self,
+        status: ReviewStatus | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[ReviewItem]:
         query = "SELECT data FROM reviews"
-        params: tuple[str, ...] = ()
+        params: list[Any] = []
         if status is not None:
             query += " WHERE status=?"
-            params = (status.value,)
+            params.append(status.value)
         query += " ORDER BY created_at, review_id"
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+        elif offset > 0:
+            query += " LIMIT -1 OFFSET ?"
+            params.append(offset)
         with self._conn() as conn:
             rows = conn.execute(query, params).fetchall()
             return [ReviewItem.model_validate(loads(row[0])) for row in rows]
+
+    def count_reviews(self, status: ReviewStatus | None = None) -> int:
+        query = "SELECT COUNT(*) AS count FROM reviews"
+        params: list[Any] = []
+        if status is not None:
+            query += " WHERE status=?"
+            params.append(status.value)
+        with self._conn() as conn:
+            row = conn.execute(query, params).fetchone()
+            return int(row["count"]) if row else 0
 
     def _last_audit_hash(self) -> str | None:
         with self._conn() as conn:
@@ -418,10 +507,23 @@ class SQLiteStore:
             conn.commit()
         return record
 
-    def list_audit(self) -> list[dict[str, Any]]:
+    def list_audit(self, limit: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
+        query = "SELECT data FROM audit ORDER BY id"
+        params: list[Any] = []
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+        elif offset > 0:
+            query += " LIMIT -1 OFFSET ?"
+            params.append(offset)
         with self._conn() as conn:
-            rows = conn.execute("SELECT data FROM audit ORDER BY id").fetchall()
+            rows = conn.execute(query, params).fetchall()
             return [loads(row[0]) for row in rows]
+
+    def count_audit(self) -> int:
+        with self._conn() as conn:
+            row = conn.execute("SELECT COUNT(*) AS count FROM audit").fetchone()
+            return int(row["count"]) if row else 0
 
     def queue_delta(self, object_type: str, object_id: str, memory_layer: MemoryLayer, data: dict[str, Any]) -> OfflineDelta:
         data_hash = canonical_hash(data)
@@ -466,13 +568,24 @@ class SQLiteStore:
             conn.commit()
         return delta
 
-    def list_deltas(self, status: SyncStatus | None = None) -> list[OfflineDelta]:
+    def list_deltas(
+        self,
+        status: SyncStatus | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[OfflineDelta]:
         query = "SELECT * FROM deltas"
-        params: tuple[str, ...] = ()
+        params: list[Any] = []
         if status is not None:
             query += " WHERE status=?"
-            params = (status.value,)
-        query += " ORDER BY created_at"
+            params.append(status.value)
+        query += " ORDER BY created_at, delta_id"
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+        elif offset > 0:
+            query += " LIMIT -1 OFFSET ?"
+            params.append(offset)
         with self._conn() as conn:
             rows = conn.execute(query, params).fetchall()
             return [
@@ -490,6 +603,16 @@ class SQLiteStore:
                 )
                 for row in rows
             ]
+
+    def count_deltas(self, status: SyncStatus | None = None) -> int:
+        query = "SELECT COUNT(*) AS count FROM deltas"
+        params: list[Any] = []
+        if status is not None:
+            query += " WHERE status=?"
+            params.append(status.value)
+        with self._conn() as conn:
+            row = conn.execute(query, params).fetchone()
+            return int(row["count"]) if row else 0
 
     def revoke_pid(self, pid: str, scope: ConsentScope | None = None, reason: str | None = None) -> RevocationRecord:
         record = RevocationRecord(pid=pid, scope=scope, reason=reason)
@@ -540,11 +663,14 @@ class SQLiteStore:
         )
         return record
 
-    def list_participant_consents(self) -> list[dict[str, Any]]:
-        """Devuelve el estado de consentimiento por scope para cada PID conocido."""
+    def list_participant_consents_page(
+        self,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Devuelve una página del estado de consentimiento por scope y el total de PIDs."""
         all_scopes = [s.value for s in ConsentScope]
         with self._conn() as conn:
-            # Recopilar todos los PIDs únicos en el sistema
             pids_set: set[str] = set()
             for table in ("events", "mental_models", "revocations"):
                 try:
@@ -553,20 +679,25 @@ class SQLiteStore:
                 except Exception:
                     pass
 
+            sorted_pids = sorted(pids_set)
+            total = len(sorted_pids)
+            page_pids = (
+                sorted_pids[offset : offset + limit]
+                if limit is not None
+                else sorted_pids[offset:]
+            )
+
             result = []
-            for pid in sorted(pids_set):
-                # Buscar todas las revocaciones para este PID
+            for pid in page_pids:
                 revocations = conn.execute(
                     "SELECT scope, created_at FROM revocations WHERE pid=? ORDER BY created_at",
                     (pid,),
                 ).fetchall()
 
-                # Determinar qué scopes han sido revocados
                 revoked_scopes: set[str] = set()
                 full_revoke_at: str | None = None
                 for rev in revocations:
                     if rev["scope"] is None:
-                        # Revocación total: se marcan todos los scopes
                         revoked_scopes.update(all_scopes)
                         full_revoke_at = rev["created_at"]
                     else:
@@ -574,13 +705,24 @@ class SQLiteStore:
 
                 consent_status = {scope: scope not in revoked_scopes for scope in all_scopes}
 
-                result.append({
-                    "pid": pid,
-                    "consent": consent_status,
-                    "full_revoke_at": full_revoke_at,
-                    "revocations_count": len(revocations),
-                })
-            return result
+                result.append(
+                    {
+                        "pid": pid,
+                        "consent": consent_status,
+                        "full_revoke_at": full_revoke_at,
+                        "revocations_count": len(revocations),
+                    }
+                )
+            return result, total
+
+    def list_participant_consents(
+        self,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        """Devuelve el estado de consentimiento por scope para cada PID conocido."""
+        items, _ = self.list_participant_consents_page(limit=limit, offset=offset)
+        return items
 
     def get_dashboard_summary(self) -> dict[str, Any]:
         with self._conn() as conn:
@@ -618,13 +760,42 @@ class SQLiteStore:
             )
             conn.commit()
 
-    def get_dialogue_transcript(self, participant_id: str) -> list[dict[str, Any]]:
+    def get_dialogue_transcript(
+        self,
+        participant_id: str,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        query = (
+            "SELECT role, text, created_at, turn_id FROM dialogue_turns "
+            "WHERE participant_id=? ORDER BY created_at, turn_id"
+        )
+        params: list[Any] = [participant_id]
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+        elif offset > 0:
+            query += " LIMIT -1 OFFSET ?"
+            params.append(offset)
         with self._conn() as conn:
-            rows = conn.execute(
-                "SELECT role, text, created_at, turn_id FROM dialogue_turns WHERE participant_id=? ORDER BY created_at, turn_id",
-                (participant_id,)
-            ).fetchall()
-            return [{"role": r["role"], "text": r["text"], "created_at": r["created_at"], "turn_id": r["turn_id"]} for r in rows]
+            rows = conn.execute(query, params).fetchall()
+            return [
+                {
+                    "role": r["role"],
+                    "text": r["text"],
+                    "created_at": r["created_at"],
+                    "turn_id": r["turn_id"],
+                }
+                for r in rows
+            ]
+
+    def count_dialogue_turns(self, participant_id: str) -> int:
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS count FROM dialogue_turns WHERE participant_id=?",
+                (participant_id,),
+            ).fetchone()
+            return int(row["count"]) if row else 0
 
     def get_dialogue_summary(self, participant_id: str) -> str:
         with self._conn() as conn:

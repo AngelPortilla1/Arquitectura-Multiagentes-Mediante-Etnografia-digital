@@ -28,6 +28,8 @@ dependencies = [
   "PyYAML>=6.0.3,<7.0.0",
   "networkx>=3.6.1,<4.0.0",
   "cryptography>=46.0.7,<47.0.0",
+  "pyjwt>=2.15.1",
+  "argon2-cffi>=25.1.0",
 ]
 
 [project.optional-dependencies]

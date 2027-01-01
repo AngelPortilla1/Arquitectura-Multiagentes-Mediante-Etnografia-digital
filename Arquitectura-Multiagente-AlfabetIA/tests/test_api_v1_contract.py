@@ -36,7 +36,14 @@ def test_openapi_schema_uses_v1_and_typed_response_models(tmp_path: Path, monkey
 
     paths: dict[str, dict] = schema["paths"]
     assert "/health" in paths
-    assert len(paths) == 20
+    assert len(paths) == 24
+    for auth_path in (
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/me",
+    ):
+        assert auth_path in paths
 
     for path, methods in paths.items():
         assert path == "/health" or path.startswith("/api/v1/"), f"Ruta no versionada en OpenAPI: {path}"

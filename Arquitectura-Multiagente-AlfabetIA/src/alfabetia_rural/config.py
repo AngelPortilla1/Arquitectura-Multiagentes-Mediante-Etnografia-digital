@@ -29,6 +29,28 @@ class Settings(BaseSettings):
     audit_secret: str | None = Field(default_factory=lambda: os.getenv("ALFABETIA_AUDIT_SECRET"))
     force_stub_llm: bool = Field(default_factory=lambda: os.getenv("ALFABETIA_FORCE_STUB_LLM", "0") == "1")
 
+    env: str = Field(default_factory=lambda: os.getenv("ALFABETIA_ENV", "development"))
+    enable_demo_endpoints: bool = Field(
+        default_factory=lambda: os.getenv("ALFABETIA_ENABLE_DEMO_ENDPOINTS", "0") == "1"
+    )
+    jwt_secret: str | None = Field(default_factory=lambda: os.getenv("ALFABETIA_JWT_SECRET"))
+    jwt_algorithm: str = "HS256"
+    access_token_ttl_minutes: int = Field(
+        default_factory=lambda: int(os.getenv("ALFABETIA_ACCESS_TOKEN_TTL_MINUTES", "15"))
+    )
+    refresh_token_ttl_days: int = Field(
+        default_factory=lambda: int(os.getenv("ALFABETIA_REFRESH_TOKEN_TTL_DAYS", "7"))
+    )
+    login_max_attempts: int = Field(
+        default_factory=lambda: int(os.getenv("ALFABETIA_LOGIN_MAX_ATTEMPTS", "5"))
+    )
+    login_window_minutes: int = Field(
+        default_factory=lambda: int(os.getenv("ALFABETIA_LOGIN_WINDOW_MINUTES", "15"))
+    )
+    login_lockout_minutes: int = Field(
+        default_factory=lambda: int(os.getenv("ALFABETIA_LOGIN_LOCKOUT_MINUTES", "15"))
+    )
+
     review_uncertainty_threshold: float = 0.55
     code_review_confidence_threshold: float = 0.50
     fairness_channel_min_fraction: float = 0.10

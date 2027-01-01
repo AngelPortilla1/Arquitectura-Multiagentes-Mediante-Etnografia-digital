@@ -1,10 +1,19 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from alfabetia_rural.domain.enums import ApprovalStatus, ConsentScope, MemoryLayer, ReviewStatus, SyncStatus
+from alfabetia_rural.domain.auth import LoginAttemptRecord, RefreshTokenRecord, UserRecord
+from alfabetia_rural.domain.enums import (
+    ApprovalStatus,
+    ConsentScope,
+    MemoryLayer,
+    ReviewStatus,
+    SyncStatus,
+    UserRole,
+)
 from alfabetia_rural.domain.models import (
     AuditRecord,
     EventEnvelope,
@@ -133,6 +142,30 @@ class SQLiteStore:
                     participant_id TEXT PRIMARY KEY,
                     flags TEXT NOT NULL,
                     updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS users (
+                    user_id TEXT PRIMARY KEY,
+                    username TEXT NOT NULL UNIQUE,
+                    password_hash TEXT NOT NULL,
+                    role TEXT NOT NULL,
+                    participant_pid TEXT,
+                    is_active INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS refresh_tokens (
+                    token_id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    token_hash TEXT NOT NULL UNIQUE,
+                    expires_at TEXT NOT NULL,
+                    revoked_at TEXT,
+                    replaced_by TEXT,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS login_attempts (
+                    key TEXT PRIMARY KEY,
+                    failed_count INTEGER NOT NULL DEFAULT 0,
+                    first_failed_at TEXT NOT NULL,
+                    locked_until TEXT
                 );
                 """
             )
@@ -834,4 +867,163 @@ class SQLiteStore:
                 "INSERT INTO risk_flags(participant_id, flags, updated_at) VALUES(?, ?, ?) ON CONFLICT(participant_id) DO UPDATE SET flags=excluded.flags, updated_at=excluded.updated_at",
                 (participant_id, dumps(flags), utcnow().isoformat())
             )
+            conn.commit()
+
+    # ------------------------------------------------------------------
+    # Identidad, sesiones y control de intentos de login (Fase 2 / H-01)
+    # ------------------------------------------------------------------
+    def _row_to_user(self, row: sqlite3.Row) -> UserRecord:
+        return UserRecord(
+            user_id=row["user_id"],
+            username=row["username"],
+            password_hash=row["password_hash"],
+            role=UserRole(row["role"]),
+            participant_pid=row["participant_pid"],
+            is_active=bool(row["is_active"]),
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+
+    def create_user(self, user: UserRecord) -> UserRecord:
+        normalized_username = user.username.strip().lower()
+        record = user.model_copy(update={"username": normalized_username})
+        try:
+            with self._conn() as conn:
+                conn.execute(
+                    """
+                    INSERT INTO users(user_id, username, password_hash, role, participant_pid, is_active, created_at)
+                    VALUES(?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        record.user_id,
+                        record.username,
+                        record.password_hash,
+                        record.role.value,
+                        record.participant_pid,
+                        1 if record.is_active else 0,
+                        record.created_at.isoformat(),
+                    ),
+                )
+                conn.commit()
+        except sqlite3.IntegrityError as exc:
+            raise ValueError(f"El usuario '{record.username}' ya existe.") from exc
+        return record
+
+    def get_user_by_username(self, username: str) -> UserRecord | None:
+        normalized = username.strip().lower()
+        with self._conn() as conn:
+            row = conn.execute("SELECT * FROM users WHERE username=?", (normalized,)).fetchone()
+            return self._row_to_user(row) if row else None
+
+    def get_user_by_id(self, user_id: str) -> UserRecord | None:
+        with self._conn() as conn:
+            row = conn.execute("SELECT * FROM users WHERE user_id=?", (user_id,)).fetchone()
+            return self._row_to_user(row) if row else None
+
+    def list_users(self, limit: int | None = None, offset: int = 0) -> list[UserRecord]:
+        query = "SELECT * FROM users ORDER BY created_at, username"
+        params: list[Any] = []
+        if limit is not None:
+            query += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+        elif offset > 0:
+            query += " LIMIT -1 OFFSET ?"
+            params.append(offset)
+        with self._conn() as conn:
+            rows = conn.execute(query, params).fetchall()
+            return [self._row_to_user(row) for row in rows]
+
+    def save_refresh_token(self, record: RefreshTokenRecord) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                """
+                INSERT INTO refresh_tokens(token_id, user_id, token_hash, expires_at, revoked_at, replaced_by, created_at)
+                VALUES(?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record.token_id,
+                    record.user_id,
+                    record.token_hash,
+                    record.expires_at.isoformat(),
+                    record.revoked_at.isoformat() if record.revoked_at else None,
+                    record.replaced_by,
+                    record.created_at.isoformat(),
+                ),
+            )
+            conn.commit()
+
+    def get_refresh_token(self, token_id: str) -> RefreshTokenRecord | None:
+        with self._conn() as conn:
+            row = conn.execute("SELECT * FROM refresh_tokens WHERE token_id=?", (token_id,)).fetchone()
+            if not row:
+                return None
+            return RefreshTokenRecord(
+                token_id=row["token_id"],
+                user_id=row["user_id"],
+                token_hash=row["token_hash"],
+                expires_at=datetime.fromisoformat(row["expires_at"]),
+                revoked_at=datetime.fromisoformat(row["revoked_at"]) if row["revoked_at"] else None,
+                replaced_by=row["replaced_by"],
+                created_at=datetime.fromisoformat(row["created_at"]),
+            )
+
+    def revoke_refresh_token(self, token_id: str, *, replaced_by: str | None = None) -> bool:
+        now = utcnow().isoformat()
+        with self._conn() as conn:
+            cur = conn.execute(
+                """
+                UPDATE refresh_tokens
+                SET revoked_at = COALESCE(revoked_at, ?),
+                    replaced_by = COALESCE(?, replaced_by)
+                WHERE token_id=? AND revoked_at IS NULL
+                """,
+                (now, replaced_by, token_id),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+
+    def revoke_all_user_refresh_tokens(self, user_id: str) -> int:
+        now = utcnow().isoformat()
+        with self._conn() as conn:
+            cur = conn.execute(
+                "UPDATE refresh_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
+                (now, user_id),
+            )
+            conn.commit()
+            return cur.rowcount
+
+    def get_login_attempt(self, key: str) -> LoginAttemptRecord | None:
+        with self._conn() as conn:
+            row = conn.execute("SELECT * FROM login_attempts WHERE key=?", (key,)).fetchone()
+            if not row:
+                return None
+            return LoginAttemptRecord(
+                key=row["key"],
+                failed_count=int(row["failed_count"]),
+                first_failed_at=datetime.fromisoformat(row["first_failed_at"]),
+                locked_until=datetime.fromisoformat(row["locked_until"]) if row["locked_until"] else None,
+            )
+
+    def upsert_login_attempt(self, record: LoginAttemptRecord) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                """
+                INSERT INTO login_attempts(key, failed_count, first_failed_at, locked_until)
+                VALUES(?, ?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET
+                    failed_count=excluded.failed_count,
+                    first_failed_at=excluded.first_failed_at,
+                    locked_until=excluded.locked_until
+                """,
+                (
+                    record.key,
+                    record.failed_count,
+                    record.first_failed_at.isoformat(),
+                    record.locked_until.isoformat() if record.locked_until else None,
+                ),
+            )
+            conn.commit()
+
+    def clear_login_attempt(self, key: str) -> None:
+        with self._conn() as conn:
+            conn.execute("DELETE FROM login_attempts WHERE key=?", (key,))
             conn.commit()

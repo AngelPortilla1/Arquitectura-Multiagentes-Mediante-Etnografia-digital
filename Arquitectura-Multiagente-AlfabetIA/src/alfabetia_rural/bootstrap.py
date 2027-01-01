@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from alfabetia_rural.config import DATA_DIR, Settings, get_settings
 from alfabetia_rural.llm.factory import build_llm
+from alfabetia_rural.services.auth import AuthService
 from alfabetia_rural.services.observability import ObservabilityService
 from alfabetia_rural.services.orchestrator import Orchestrator
 from alfabetia_rural.storage.crypto import LocalCipher
@@ -14,6 +15,15 @@ def build_store(settings: Settings | None = None) -> SQLiteStore:
     store = SQLiteStore(settings.db_path, cipher=LocalCipher(settings.fernet_key), audit_secret=settings.audit_secret)
     store.init_db()
     return store
+
+
+def build_auth_service(
+    store: SQLiteStore | None = None,
+    settings: Settings | None = None,
+) -> AuthService:
+    settings = settings or get_settings()
+    store = store or build_store(settings)
+    return AuthService(store=store, settings=settings)
 
 
 def build_orchestrator(

@@ -32,6 +32,15 @@ class ReviewRole(StrEnum):
     community_delegate = "community_delegate"
 
 
+class UserRole(StrEnum):
+    participant = "participant"
+    facilitator = "facilitator"
+    curriculum_team = "curriculum_team"
+    data_auditor = "data_auditor"
+    community_delegate = "community_delegate"
+    admin = "admin"
+
+
 class EvidenceKind(StrEnum):
     direct = "direct"
     inferred = "inferred"

@@ -7,9 +7,9 @@ from typing import Annotated
 import typer
 import uvicorn
 
-from alfabetia_rural.bootstrap import build_orchestrator, build_store
+from alfabetia_rural.bootstrap import build_auth_service, build_orchestrator, build_store
 from alfabetia_rural.config import DATA_DIR, get_settings
-from alfabetia_rural.domain.enums import ConsentScope, ReviewStatus
+from alfabetia_rural.domain.enums import ConsentScope, ReviewStatus, UserRole
 from alfabetia_rural.llm.factory import build_llm
 from alfabetia_rural.services.cold_start import run_cold_start, run_seed_demo
 from alfabetia_rural.storage.crypto import LocalCipher
@@ -38,6 +38,41 @@ def seed() -> None:
 @app.command("gen-key")
 def gen_key() -> None:
     typer.echo(LocalCipher.generate_key())
+
+
+@app.command("create-user")
+def create_user(
+    username: Annotated[str, typer.Option("--username", "-u", help="Nombre de usuario único (>= 3 caracteres)")],
+    role: Annotated[UserRole, typer.Option("--role", "-r", help="Rol RBAC del usuario")],
+    password: Annotated[
+        str,
+        typer.Option(
+            "--password",
+            "-p",
+            prompt=True,
+            confirmation_prompt=True,
+            hide_input=True,
+            help="Contraseña inicial (>= 8 caracteres)",
+        ),
+    ],
+    participant_pid: Annotated[
+        str | None,
+        typer.Option("--participant-pid", help="PID asociado (obligatorio cuando role=participant)"),
+    ] = None,
+) -> None:
+    """Crea un usuario con contraseña hasheada en Argon2id."""
+    auth = build_auth_service()
+    try:
+        created = auth.create_user(
+            username=username,
+            password=password,
+            role=role,
+            participant_pid=participant_pid,
+        )
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(pretty_dumps(created.model_dump(mode="json")))
 
 
 @app.command("demo-cold-start")

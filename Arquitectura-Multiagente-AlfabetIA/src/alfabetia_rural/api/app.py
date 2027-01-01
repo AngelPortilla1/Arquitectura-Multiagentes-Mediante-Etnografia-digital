@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, 
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from alfabetia_rural.api.schemas import (
     DEFAULT_PAGE_LIMIT,
@@ -22,14 +23,20 @@ from alfabetia_rural.api.schemas import (
     DialogueTurnResponse,
     EventProcessResponse,
     HealthResponse,
+    LoginRequest,
+    LogoutRequest,
+    LogoutResponse,
     PaginatedResponse,
     PaginationParams,
     ParticipantConsentSummary,
     ParticipantSummary,
+    RefreshRequest,
     ReviewResolutionResponse,
+    TokenPairResponse,
 )
-from alfabetia_rural.bootstrap import build_orchestrator, build_store
+from alfabetia_rural.bootstrap import build_auth_service, build_orchestrator, build_store
 from alfabetia_rural.config import Settings, get_settings
+from alfabetia_rural.domain.auth import AuthenticatedUser
 from alfabetia_rural.domain.enums import ConsentScope, ReviewRole, ReviewStatus, SyncStatus
 from alfabetia_rural.domain.models import (
     AuditRecord,
@@ -42,6 +49,7 @@ from alfabetia_rural.domain.models import (
     Segment,
 )
 from alfabetia_rural.domain.observability import SystemObservability
+from alfabetia_rural.services.auth import AuthError, AuthService
 from alfabetia_rural.services.cold_start import run_cold_start
 from alfabetia_rural.services.orchestrator import Orchestrator
 from alfabetia_rural.services.segmentation import recalculate_and_save_segments
@@ -52,9 +60,11 @@ from alfabetia_rural.storage.sqlite_store import SQLiteStore
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     store = build_store(settings)
+    auth = build_auth_service(store=store, settings=settings)
     orchestrator = build_orchestrator(store=store, settings=settings)
     app.state.settings = settings
     app.state.store = store
+    app.state.auth = auth
     app.state.orchestrator = orchestrator
     yield
 
@@ -65,6 +75,29 @@ def get_app_settings(request: Request) -> Settings:
 
 def get_store(request: Request) -> SQLiteStore:
     return cast(SQLiteStore, request.app.state.store)
+
+
+def get_auth_service(request: Request) -> AuthService:
+    return cast(AuthService, request.app.state.auth)
+
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    auth: Annotated[AuthService, Depends(get_auth_service)],
+) -> AuthenticatedUser:
+    if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials:
+        raise HTTPException(
+            status_code=401,
+            detail="Autenticación requerida.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        return auth.verify_access_token(credentials.credentials)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=exc.headers) from None
 
 
 def get_orchestrator(request: Request) -> Orchestrator:
@@ -125,7 +158,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],  # Permite todos los métodos (GET, POST, OPTIONS, etc.)
     allow_headers=["*"],  # Permite todos los encabezados
-    expose_headers=["X-Correlation-ID", "X-Total-Count", "Deprecation", "Link"],
+    expose_headers=["X-Correlation-ID", "X-Total-Count", "Deprecation", "Link", "Retry-After"],
 )
 
 
@@ -165,10 +198,11 @@ def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
 
 @app.exception_handler(HTTPException)
 def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    headers = {**(exc.headers or {}), **get_cors_headers(request)}
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.detail},
-        headers=get_cors_headers(request),
+        headers=headers,
     )
 
 
@@ -193,6 +227,65 @@ def health(orchestrator: Annotated[Orchestrator, Depends(get_orchestrator)]) -> 
 # API v1 canónica (documentada en OpenAPI)
 # ---------------------------------------------------------------------------
 api_v1 = APIRouter(prefix="/api/v1")
+
+
+@api_v1.post("/auth/login", response_model=TokenPairResponse, tags=["auth"])
+def auth_login(
+    req: LoginRequest,
+    auth: Annotated[AuthService, Depends(get_auth_service)],
+) -> TokenPairResponse:
+    try:
+        access_token, refresh_token, expires_in, user = auth.authenticate(req.username, req.password)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=exc.headers) from None
+    return TokenPairResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        expires_in=expires_in,
+        user=user,
+    )
+
+
+@api_v1.post("/auth/refresh", response_model=TokenPairResponse, tags=["auth"])
+def auth_refresh(
+    req: RefreshRequest,
+    auth: Annotated[AuthService, Depends(get_auth_service)],
+) -> TokenPairResponse:
+    try:
+        access_token, refresh_token, expires_in, user = auth.refresh_session(req.refresh_token)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=exc.headers) from None
+    return TokenPairResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        expires_in=expires_in,
+        user=user,
+    )
+
+
+@api_v1.post("/auth/logout", response_model=LogoutResponse, tags=["auth"])
+def auth_logout(
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    auth: Annotated[AuthService, Depends(get_auth_service)],
+    req: LogoutRequest | None = None,
+) -> LogoutResponse:
+    body = req or LogoutRequest()
+    try:
+        revoked = auth.logout(
+            current_user,
+            raw_refresh_token=body.refresh_token,
+            revoke_all=body.revoke_all,
+        )
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=exc.headers) from None
+    return LogoutResponse(revoked_tokens=revoked)
+
+
+@api_v1.get("/auth/me", response_model=AuthenticatedUser, tags=["auth"])
+def auth_me(
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+) -> AuthenticatedUser:
+    return current_user
 
 
 @api_v1.get("/agents/status", response_model=SystemObservability, tags=["observability"])

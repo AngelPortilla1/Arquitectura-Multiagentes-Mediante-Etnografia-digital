@@ -4,6 +4,7 @@ from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, Field
 
+from alfabetia_rural.domain.auth import AuthenticatedUser
 from alfabetia_rural.domain.enums import ReviewStatus
 from alfabetia_rural.domain.models import (
     AgentDecision,
@@ -135,3 +136,30 @@ class DashboardSummaryResponse(BaseModel):
     pending_reviews: int = Field(ge=0)
     pending_deltas: int = Field(ge=0)
     latest_segment: Segment | None = None
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=1, max_length=4096)
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: str | None = Field(default=None, max_length=4096)
+    revoke_all: bool = False
+
+
+class TokenPairResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int = Field(ge=1)
+    user: AuthenticatedUser
+
+
+class LogoutResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    revoked_tokens: int = Field(ge=0)
